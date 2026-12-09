@@ -1,0 +1,628 @@
+import { useEffect, useState } from "react";
+import { open } from "@tauri-apps/plugin-dialog";
+import {
+  Check,
+  Database,
+  Download,
+  HardDrive,
+  Info,
+  KeyRound,
+  Palette,
+  RefreshCw,
+  ShieldCheck,
+  Sparkles,
+  Trash2,
+} from "lucide-react";
+import { MOCK_WALLPAPERS, PROVIDERS } from "@/lib/mock-data";
+import { cn, filenameFor, formatBytes, providerMeta } from "@/lib/utils";
+import { useSettingsStore } from "@/stores/use-settings-store";
+import { useLibraryStore } from "@/stores/use-library-store";
+import { useDownloadStore } from "@/stores/use-download-store";
+import { useToastStore } from "@/stores/use-toast-store";
+import { isTauriRuntime } from "@/services/api";
+import { PageShell } from "@/components/layout/PageShell";
+import { Button } from "@/components/ui/button";
+
+function Section({
+  icon: Icon,
+  title,
+  description,
+  children,
+}: {
+  icon: typeof Palette;
+  title: string;
+  description: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <section className="surface-card overflow-hidden rounded-3xl">
+      <div className="flex items-start gap-3 border-b border-white/[0.055] px-5 py-4 sm:px-6">
+        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-white/[0.08] bg-white/[0.04] text-mist-300">
+          <Icon className="h-4 w-4" strokeWidth={1.8} />
+        </span>
+        <div>
+          <h2 className="font-display text-[14px] font-semibold tracking-[-0.01em] text-mist-100">
+            {title}
+          </h2>
+          <p className="mt-0.5 text-[11.5px] text-mist-500">{description}</p>
+        </div>
+      </div>
+      <div className="divide-y divide-white/[0.045]">{children}</div>
+    </section>
+  );
+}
+
+function Row({
+  title,
+  description,
+  children,
+  stacked = false,
+}: {
+  title: string;
+  description?: string;
+  children: React.ReactNode;
+  stacked?: boolean;
+}) {
+  return (
+    <div
+      className={cn(
+        "gap-4 px-5 py-4 sm:px-6",
+        stacked
+          ? "flex flex-col"
+          : "flex flex-wrap items-center justify-between",
+      )}
+    >
+      <div className="min-w-0 flex-1">
+        <p className="text-[12.5px] font-medium text-mist-200">{title}</p>
+        {description && (
+          <p className="mt-0.5 max-w-lg text-[11px] leading-relaxed text-mist-500">
+            {description}
+          </p>
+        )}
+      </div>
+      <div className={cn(stacked ? "w-full" : "shrink-0")}>{children}</div>
+    </div>
+  );
+}
+
+function Toggle({
+  checked,
+  onChange,
+}: {
+  checked: boolean;
+  onChange: (value: boolean) => void;
+}) {
+  return (
+    <button
+      role="switch"
+      aria-checked={checked}
+      onClick={() => onChange(!checked)}
+      className={cn(
+        "relative h-6 w-10 rounded-full border transition-colors duration-300",
+        checked
+          ? "border-accent/40 bg-accent/80"
+          : "border-white/10 bg-white/[0.08]",
+      )}
+    >
+      <span
+        className={cn(
+          "absolute left-0 top-[3px] h-[18px] w-[18px] rounded-full bg-white shadow-[0_2px_6px_rgba(0,0,0,0.4)] transition-transform duration-300",
+          checked ? "translate-x-[19px]" : "translate-x-[3px]",
+        )}
+      />
+    </button>
+  );
+}
+
+const inputClass =
+  "h-9 w-full rounded-lg border border-white/[0.09] bg-white/[0.04] px-3 text-[12.5px] text-mist-100 placeholder:text-mist-600 transition-colors focus:border-accent/40 focus:outline-none focus:ring-2 focus:ring-accent/15";
+
+export function Settings() {
+  const settings = useSettingsStore((state) => state.settings);
+  const updateSettings = useSettingsStore((state) => state.updateSettings);
+  const resetSettings = useSettingsStore((state) => state.resetSettings);
+  const push = useToastStore((state) => state.push);
+  const [confirmReset, setConfirmReset] = useState(false);
+  const [confirmLibrary, setConfirmLibrary] = useState(false);
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = settings.theme;
+  }, [settings.theme]);
+
+  const chooseFolder = async () => {
+    if (!isTauriRuntime) {
+      push({
+        title: "Folder picker",
+        description: "Open the native build to choose a folder. You can also edit the path directly.",
+      });
+      return;
+    }
+
+    try {
+      const selected = await open({
+        directory: true,
+        multiple: false,
+        title: "Choose download folder",
+        defaultPath: settings.downloadDir,
+      });
+      if (typeof selected === "string" && selected.length > 0) {
+        updateSettings({ downloadDir: selected });
+        push({ title: "Download folder updated", description: selected });
+      }
+    } catch (error) {
+      push({
+        title: "Could not open folder picker",
+        description: String(error),
+        tone: "error",
+      });
+    }
+  };
+
+  const exportConfig = () => {
+    const blob = new Blob([JSON.stringify(settings, null, 2)], {
+      type: "application/json",
+    });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = "wallflow-config.json";
+    anchor.click();
+    URL.revokeObjectURL(url);
+    push({ title: "Configuration exported", description: "wallflow-config.json" });
+  };
+
+  return (
+    <PageShell className="max-w-[980px]">
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-mist-500">
+            Control room
+          </p>
+          <h1 className="mt-3 font-display text-[clamp(2rem,4.2vw,3.1rem)] font-semibold leading-[1.02] tracking-[-0.04em]">
+            Settings
+          </h1>
+          <p className="mt-3 max-w-lg text-[13.5px] leading-relaxed text-mist-400">
+            Tune the gallery, downloads and cache. Everything here is stored
+            locally and applied immediately.
+          </p>
+        </div>
+
+        <div className="flex items-center gap-2 rounded-xl border border-white/[0.07] bg-white/[0.03] px-3 py-2">
+          <span className="relative flex h-1.5 w-1.5">
+            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-mint opacity-60" />
+            <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-mint" />
+          </span>
+          <span className="text-[10.5px] text-mist-400">
+            {isTauriRuntime ? "Native runtime" : "Browser preview"}
+          </span>
+        </div>
+      </header>
+
+      <div className="mt-9 space-y-5">
+        <Section
+          icon={Palette}
+          title="General"
+          description="How Wallflow looks and behaves on launch."
+        >
+          <Row title="Theme" description="Dark by default. OLED goes fully black." stacked>
+            <div className="flex flex-wrap gap-1.5">
+              {(
+                [
+                  { id: "midnight", label: "Midnight" },
+                  { id: "oled", label: "OLED black" },
+                  { id: "graphite", label: "Graphite" },
+                ] as const
+              ).map((theme) => (
+                <button
+                  key={theme.id}
+                  onClick={() => updateSettings({ theme: theme.id })}
+                  className={cn(
+                    "h-8 rounded-lg border px-3 text-[12px] font-medium transition-all",
+                    settings.theme === theme.id
+                      ? "border-white/20 bg-white/[0.1] text-white"
+                      : "border-white/[0.07] bg-white/[0.02] text-mist-400 hover:border-white/15 hover:text-mist-200",
+                  )}
+                >
+                  {theme.label}
+                </button>
+              ))}
+            </div>
+          </Row>
+          <Row
+            title="Reduce motion"
+            description="Minimize transitions and gallery reveals."
+          >
+            <Toggle
+              checked={settings.reduceMotion}
+              onChange={(reduceMotion) => updateSettings({ reduceMotion })}
+            />
+          </Row>
+          <Row
+            title="Confirm before download"
+            description="Ask before starting a single download."
+          >
+            <Toggle
+              checked={settings.confirmBeforeDownload}
+              onChange={(confirmBeforeDownload) =>
+                updateSettings({ confirmBeforeDownload })
+              }
+            />
+          </Row>
+        </Section>
+
+        <Section
+          icon={Download}
+          title="Downloads"
+          description="Where files land and how they are named."
+        >
+          <Row
+            title="Download directory"
+            description="Every saved wallpaper goes here. Created automatically."
+            stacked
+          >
+            <div className="flex gap-2">
+              <input
+                value={settings.downloadDir}
+                onChange={(event) =>
+                  updateSettings({ downloadDir: event.target.value })
+                }
+                className={cn(inputClass, "flex-1 font-mono text-[11.5px]")}
+              />
+              <Button
+                variant="secondary"
+                size="md"
+                onClick={chooseFolder}
+              >
+                Browse
+              </Button>
+            </div>
+          </Row>
+
+          <Row
+            title="Filename template"
+            description="Tokens: {provider} {wallpaper_id} {title} {width} {height} {ext}"
+            stacked
+          >
+            <input
+              value={settings.filenameTemplate}
+              onChange={(event) =>
+                updateSettings({ filenameTemplate: event.target.value })
+              }
+              className={cn(inputClass, "font-mono text-[11.5px]")}
+            />
+            <div className="mt-2 flex items-center gap-2 rounded-lg border border-white/[0.06] bg-black/20 px-3 py-2">
+              <span className="text-[9.5px] uppercase tracking-[0.14em] text-mist-600">
+                Preview
+              </span>
+              <code className="truncate text-[11px] text-mint/80">
+                {filenameFor(MOCK_WALLPAPERS[0], settings.filenameTemplate)}
+              </code>
+            </div>
+          </Row>
+
+          <Row
+            title="Maximum concurrent downloads"
+            description="Too many at once can throttle a provider."
+            stacked
+          >
+            <div className="flex items-center gap-4">
+              <input
+                type="range"
+                min={1}
+                max={6}
+                value={settings.maxConcurrent}
+                onChange={(event) =>
+                  updateSettings({ maxConcurrent: Number(event.target.value) })
+                }
+                className="h-1 flex-1 appearance-none rounded-full bg-white/10 accent-[#97a7ff]"
+              />
+              <span className="grid h-8 w-9 place-items-center rounded-lg border border-white/[0.08] bg-white/[0.04] text-[12px] font-medium text-mist-200">
+                {settings.maxConcurrent}
+              </span>
+            </div>
+          </Row>
+
+          <Row
+            title="Duplicate handling"
+            description="What to do when the target filename already exists."
+          >
+            <select
+              value={settings.duplicateHandling}
+              onChange={(event) =>
+                updateSettings({
+                  duplicateHandling: event.target
+                    .value as typeof settings.duplicateHandling,
+                })
+              }
+              className={cn(inputClass, "w-40 cursor-pointer")}
+            >
+              <option value="rename">Rename copy</option>
+              <option value="skip">Skip file</option>
+              <option value="overwrite">Overwrite</option>
+            </select>
+          </Row>
+
+          <Row
+            title="Verify checksums"
+            description="Compare SHA-256 after transfer when the source provides one."
+          >
+            <Toggle
+              checked={settings.verifyChecksums}
+              onChange={(verifyChecksums) => updateSettings({ verifyChecksums })}
+            />
+          </Row>
+        </Section>
+
+        <Section
+          icon={Sparkles}
+          title="Providers"
+          description="Five sources, normalized into one gallery."
+        >
+          {PROVIDERS.map((provider) => {
+            const meta = providerMeta(provider.id);
+            return (
+              <div
+                key={provider.id}
+                className="flex items-center gap-3 px-5 py-3.5 sm:px-6"
+              >
+                <span
+                  className={cn(
+                    "h-8 w-8 shrink-0 rounded-full bg-gradient-to-br ring-1 ring-inset ring-white/20",
+                    provider.accent,
+                  )}
+                />
+                <div className="min-w-0 flex-1">
+                  <p className="text-[12.5px] font-medium text-mist-200">
+                    {provider.name}
+                  </p>
+                  <p className="truncate text-[10.5px] text-mist-600">
+                    {meta.tagline} · {provider.count} pieces
+                  </p>
+                </div>
+                <span className="flex items-center gap-1.5 rounded-full border border-mint/20 bg-mint/[0.07] px-2.5 py-1 text-[9.5px] font-medium uppercase tracking-[0.08em] text-mint">
+                  <Check className="h-3 w-3" />
+                  Connected
+                </span>
+              </div>
+            );
+          })}
+        </Section>
+
+        <Section
+          icon={KeyRound}
+          title="Wallhaven"
+          description="Konfigurasi akses API Wallhaven, termasuk konten dewasa."
+        >
+          <Row
+            title="API Key"
+            description="Diperlukan untuk mengakses konten Sketchy dan NSFW. Dapatkan di wallhaven.cc/settings/account."
+            stacked
+          >
+            <input
+              type="password"
+              value={settings.wallhavenApiKey}
+              onChange={(event) =>
+                updateSettings({ wallhavenApiKey: event.target.value })
+              }
+              placeholder="Masukkan API key Wallhaven..."
+              className={cn(inputClass, "font-mono text-[11.5px]")}
+            />
+            {settings.wallhavenApiKey.length > 0 && (
+              <p className="mt-1.5 flex items-center gap-1.5 text-[10.5px] text-mint/80">
+                <Check className="h-3 w-3" />
+                API key tersimpan secara lokal
+              </p>
+            )}
+          </Row>
+          <Row
+            title="Aktifkan konten NSFW"
+            description="Tampilkan wallpaper dewasa dari Wallhaven. Memerlukan API key yang valid dan usia 18+."
+          >
+            <div className="flex flex-col items-end gap-1.5">
+              <Toggle
+                checked={settings.wallhavenNsfw}
+                onChange={(wallhavenNsfw) => {
+                  if (wallhavenNsfw && !settings.wallhavenApiKey) {
+                    push({
+                      title: "API key diperlukan",
+                      description: "Masukkan API key Wallhaven untuk mengaktifkan konten NSFW.",
+                      tone: "error",
+                    });
+                    return;
+                  }
+                  updateSettings({ wallhavenNsfw });
+                }}
+              />
+              {settings.wallhavenNsfw && (
+                <span className="text-[10px] text-red-400/80">18+ · Aktif</span>
+              )}
+            </div>
+          </Row>
+        </Section>
+
+        <Section
+          icon={HardDrive}
+          title="Performance"
+          description="Image cache and thumbnail strategy."
+        >
+          <Row
+            title="Image cache limit"
+            description={`Currently reserving ${settings.cacheSizeMb} MB for thumbnails and previews.`}
+            stacked
+          >
+            <input
+              type="range"
+              min={128}
+              max={2048}
+              step={128}
+              value={settings.cacheSizeMb}
+              onChange={(event) =>
+                updateSettings({ cacheSizeMb: Number(event.target.value) })
+              }
+              className="h-1 w-full appearance-none rounded-full bg-white/10 accent-[#97a7ff]"
+            />
+            <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-white/[0.06]">
+              <div
+                className="h-full rounded-full bg-gradient-to-r from-accent/60 to-accent"
+                style={{
+                  width: `${Math.min((186 / settings.cacheSizeMb) * 100, 100)}%`,
+                }}
+              />
+            </div>
+            <p className="mt-1.5 text-[10.5px] text-mist-600">
+              {formatBytes(186 * 1024 * 1024)} used of{" "}
+              {formatBytes(settings.cacheSizeMb * 1024 * 1024)}
+            </p>
+          </Row>
+
+          <Row
+            title="Maximum thumbnail width"
+            description="Larger thumbnails look sharper but cost more memory."
+            stacked
+          >
+            <div className="flex items-center gap-4">
+              <input
+                type="range"
+                min={400}
+                max={1200}
+                step={100}
+                value={settings.thumbnailMax}
+                onChange={(event) =>
+                  updateSettings({ thumbnailMax: Number(event.target.value) })
+                }
+                className="h-1 flex-1 appearance-none rounded-full bg-white/10 accent-[#97a7ff]"
+              />
+              <span className="grid h-8 w-16 place-items-center rounded-lg border border-white/[0.08] bg-white/[0.04] text-[11.5px] font-medium text-mist-200">
+                {settings.thumbnailMax}px
+              </span>
+            </div>
+          </Row>
+
+          <Row
+            title="Clear image cache"
+            description="Frees disk space. Thumbnails will be re-fetched."
+          >
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => push({ title: "Cache cleared", description: "0 B freed" })}
+            >
+              <RefreshCw className="h-3.5 w-3.5" />
+              Clear cache
+            </Button>
+          </Row>
+        </Section>
+
+        <Section
+          icon={Database}
+          title="Advanced"
+          description="Storage, export and irreversible actions."
+        >
+          <Row
+            title="Local database"
+            description={isTauriRuntime ? "SQLite · app data directory" : "Demo data stored in the browser preview."}
+          >
+            <code className="rounded-lg border border-white/[0.07] bg-black/20 px-2.5 py-1.5 font-mono text-[10.5px] text-mist-400">
+              wallflow.db
+            </code>
+          </Row>
+
+          <Row
+            title="Export configuration"
+            description="Download a JSON snapshot of your settings."
+          >
+            <Button variant="secondary" size="sm" onClick={exportConfig}>
+              Export JSON
+            </Button>
+          </Row>
+
+          <Row
+            title="Reset library"
+            description="Remove favorites and collections from this device."
+          >
+            {confirmLibrary ? (
+              <div className="flex gap-1.5">
+                <Button
+                  variant="danger"
+                  size="sm"
+                  onClick={() => {
+                    useLibraryStore.setState({
+                      favorites: [],
+                      collections: [],
+                      history: [],
+                      recentlyViewed: [],
+                    });
+                    setConfirmLibrary(false);
+                    push({ title: "Library cleared" });
+                  }}
+                >
+                  Confirm
+                </Button>
+                <Button variant="ghost" size="sm" onClick={() => setConfirmLibrary(false)}>
+                  Cancel
+                </Button>
+              </div>
+            ) : (
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => setConfirmLibrary(true)}
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                Reset library
+              </Button>
+            )}
+          </Row>
+
+          <Row
+            title="Reset settings"
+            description="Restore every option on this page to its default."
+          >
+            {confirmReset ? (
+              <div className="flex gap-1.5">
+                <Button
+                  variant="danger"
+                  size="sm"
+                  onClick={() => {
+                    resetSettings();
+                    setConfirmReset(false);
+                    push({ title: "Settings restored" });
+                  }}
+                >
+                  Confirm
+                </Button>
+                <Button variant="ghost" size="sm" onClick={() => setConfirmReset(false)}>
+                  Cancel
+                </Button>
+              </div>
+            ) : (
+              <Button variant="secondary" size="sm" onClick={() => setConfirmReset(true)}>
+                Reset settings
+              </Button>
+            )}
+          </Row>
+        </Section>
+
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-white/[0.06] bg-white/[0.015] px-5 py-4">
+          <div className="flex items-center gap-3">
+            <span className="grid h-9 w-9 place-items-center rounded-xl border border-white/[0.08] bg-white/[0.04] text-mist-400">
+              <Info className="h-4 w-4" />
+            </span>
+            <div>
+              <p className="text-[12px] font-medium text-mist-200">
+                Wallflow 0.1.0
+              </p>
+              <p className="text-[10.5px] text-mist-600">
+                Tauri 2 · Rust · React · SQLite
+              </p>
+            </div>
+          </div>
+          <p className="flex items-center gap-1.5 text-[10.5px] text-mist-600">
+            <ShieldCheck className="h-3.5 w-3.5 text-mint/70" />
+            Local-first. No account, no telemetry.
+          </p>
+        </div>
+      </div>
+    </PageShell>
+  );
+}
