@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { open } from "@tauri-apps/plugin-dialog";
+import { invoke } from "@tauri-apps/api/core";
 import {
+  ArrowUpRight,
   Check,
   Database,
   Download,
@@ -124,6 +126,40 @@ export function Settings() {
   const push = useToastStore((state) => state.push);
   const [confirmReset, setConfirmReset] = useState(false);
   const [confirmLibrary, setConfirmLibrary] = useState(false);
+
+  type UpdateState =
+    | { status: "idle" }
+    | { status: "checking" }
+    | { status: "up-to-date"; version: string }
+    | { status: "available"; version: string; url: string }
+    | { status: "error"; message: string };
+
+  const [updateState, setUpdateState] = useState<UpdateState>({ status: "idle" });
+
+  const checkUpdate = async () => {
+    setUpdateState({ status: "checking" });
+    try {
+      const info = await invoke<{
+        available: boolean;
+        currentVersion: string;
+        latestVersion: string;
+        releaseUrl: string;
+        releaseNotes: string;
+      }>("check_update");
+
+      if (info.available) {
+        setUpdateState({ status: "available", version: info.latestVersion, url: info.releaseUrl });
+        push({ title: `Update tersedia: v${info.latestVersion}`, description: "Buka halaman rilis untuk download.", tone: "success" });
+      } else {
+        setUpdateState({ status: "up-to-date", version: info.currentVersion });
+        push({ title: "Sudah versi terbaru", description: `v${info.currentVersion}` });
+      }
+    } catch (err) {
+      const message = String(err);
+      setUpdateState({ status: "error", message });
+      push({ title: "Gagal cek update", description: message, tone: "error" });
+    }
+  };
 
   useEffect(() => {
     document.documentElement.dataset.theme = settings.theme;
@@ -572,6 +608,40 @@ export function Settings() {
                 Reset library
               </Button>
             )}
+          </Row>
+
+          <Row
+            title="Cek pembaruan"
+            description="Periksa rilis terbaru di GitHub."
+          >
+            <div className="flex items-center gap-2">
+              {updateState.status === "available" && (
+                <a
+                  href={updateState.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center gap-1.5 text-[11px] text-accent hover:underline"
+                >
+                  v{updateState.version} tersedia
+                  <ArrowUpRight className="h-3 w-3" />
+                </a>
+              )}
+              {updateState.status === "up-to-date" && (
+                <span className="flex items-center gap-1.5 text-[11px] text-mint/80">
+                  <Check className="h-3 w-3" />
+                  Sudah terbaru
+                </span>
+              )}
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={checkUpdate}
+                disabled={updateState.status === "checking"}
+              >
+                <RefreshCw className={cn("h-3.5 w-3.5", updateState.status === "checking" && "animate-spin")} />
+                {updateState.status === "checking" ? "Memeriksa…" : "Cek update"}
+              </Button>
+            </div>
           </Row>
 
           <Row

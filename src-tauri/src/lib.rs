@@ -6,6 +6,7 @@ use tauri::{AppHandle, Emitter};
 use tokio::io::AsyncWriteExt;
 
 const WALLHAVEN_API: &str = "https://wallhaven.cc/api/v1";
+const GITHUB_REPO: &str = "xnors32/wallhubs";
 
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -505,6 +506,103 @@ async fn download_wallpaper(
     Ok(path)
 }
 
+// ── Update checker ──────────────────────────────────────────────────────────
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct UpdateInfo {
+    pub available: bool,
+    pub current_version: String,
+    pub latest_version: String,
+    pub release_url: String,
+    pub release_notes: String,
+    pub published_at: String,
+}
+
+fn current_version() -> String {
+    // tauri-build injects CARGO_PKG_VERSION which matches tauri.conf.json
+    env!("CARGO_PKG_VERSION").to_string()
+}
+
+/// Strip a leading "v" so "v0.2.0" == "0.2.0".
+fn strip_v(tag: &str) -> &str {
+    tag.strip_prefix('v').unwrap_or(tag)
+}
+
+/// Returns true when `latest` is strictly newer than `current`.
+/// Compares semver numerically (major.minor.patch). Falls back to string
+/// inequality so a non-semver tag still triggers an update notice.
+fn is_newer(current: &str, latest: &str) -> bool {
+    let parse = |s: &str| -> Option<(u64, u64, u64)> {
+        let mut parts = s.splitn(3, '.');
+        Some((
+            parts.next()?.parse().ok()?,
+            parts.next()?.parse().ok()?,
+            parts.next()?.split('-').next()?.parse().ok()?,
+        ))
+    };
+
+    match (parse(strip_v(current)), parse(strip_v(latest))) {
+        (Some(c), Some(l)) => l > c,
+        _ => strip_v(latest) != strip_v(current),
+    }
+}
+
+#[tauri::command]
+async fn check_update() -> Result<UpdateInfo, String> {
+    let url = format!("https://api.github.com/repos/{GITHUB_REPO}/releases/latest");
+    let response = client()?
+        .get(&url)
+        .header("Accept", "application/vnd.github+json")
+        .header("X-GitHub-Api-Version", "2022-11-28")
+        .send()
+        .await
+        .map_err(|e| format!("Network error: {e}"))?;
+
+    if response.status() == 404 {
+        // No release published yet
+        let current = current_version();
+        return Ok(UpdateInfo {
+            available: false,
+            current_version: current.clone(),
+            latest_version: current,
+            release_url: format!("https://github.com/{GITHUB_REPO}/releases"),
+            release_notes: String::new(),
+            published_at: String::new(),
+        });
+    }
+
+    if !response.status().is_success() {
+        return Err(format!("GitHub API returned HTTP {}", response.status()));
+    }
+
+    let payload: Value = response.json().await.map_err(|e| e.to_string())?;
+
+    let tag = payload["tag_name"]
+        .as_str()
+        .unwrap_or("0.0.0")
+        .to_string();
+    let release_url = payload["html_url"]
+        .as_str()
+        .unwrap_or(&format!("https://github.com/{GITHUB_REPO}/releases"))
+        .to_string();
+    let release_notes = payload["body"].as_str().unwrap_or("").to_string();
+    let published_at = payload["published_at"].as_str().unwrap_or("").to_string();
+    let current = current_version();
+    let available = is_newer(&current, &tag);
+
+    Ok(UpdateInfo {
+        available,
+        current_version: current,
+        latest_version: strip_v(&tag).to_string(),
+        release_url,
+        release_notes,
+        published_at,
+    })
+}
+
+// ── Open download directory ──────────────────────────────────────────────────
+
 #[tauri::command]
 fn open_download_directory(path: String) -> Result<(), String> {
     if !Path::new(&path).exists() {
@@ -549,7 +647,8 @@ pub fn run() {
             get_wallpaper_details,
             get_available_providers,
             download_wallpaper,
-            open_download_directory
+            open_download_directory,
+            check_update
         ])
         .run(tauri::generate_context!())
         .expect("error while running Wallflow");
