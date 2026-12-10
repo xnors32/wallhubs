@@ -473,33 +473,33 @@ Sections:
 ### Phase 1: Essential Features
 
 - [ ] Multi-provider integration.
-- [ ] Global search.
+- [x] Global search.
 - [ ] Provider selection.
-- [ ] Wallpaper gallery.
-- [ ] Wallpaper preview.
-- [ ] Wallpaper details.
-- [ ] Single download.
-- [ ] Bulk download.
-- [ ] Download queue.
-- [ ] Download progress.
-- [ ] Download history.
-- [ ] Favorite wallpapers.
+- [x] Wallpaper gallery.
+- [x] Wallpaper preview.
+- [x] Wallpaper details.
+- [x] Single download.
+- [x] Bulk download.
+- [x] Download queue.
+- [x] Download progress.
+- [x] Download history.
+- [x] Favorite wallpapers.
 - [ ] Local SQLite database.
 
 ### Phase 2: Advanced Features
 
-- [ ] Masonry gallery optimization.
-- [ ] Infinite scrolling.
+- [x] Masonry gallery optimization.
+- [x] Infinite scrolling.
 - [ ] Image caching.
-- [ ] Advanced search filters.
-- [ ] Collections.
-- [ ] Duplicate detection.
-- [ ] Download resume.
-- [ ] Download retry.
-- [ ] Multi-select gallery.
-- [ ] Custom filename templates.
-- [ ] Search history.
-- [ ] Recently viewed wallpapers.
+- [x] Advanced search filters.
+- [x] Collections.
+- [ ] Duplicate detection by content hash.
+- [ ] Download resume after restart.
+- [x] Download retry.
+- [x] Multi-select gallery.
+- [x] Custom filename templates.
+- [x] Search history.
+- [x] Recently viewed wallpapers.
 
 ### Phase 3: Additional Features
 
@@ -1218,44 +1218,46 @@ Test at least:
 
 ### Phase 1 — Foundation
 
-- [ ] Initialize Tauri 2 project.
-- [ ] Configure React and TypeScript.
-- [ ] Set up Tailwind CSS.
-- [ ] Establish application design system.
-- [ ] Implement floating navigation.
-- [ ] Build basic gallery layout.
-- [ ] Configure SQLite.
-- [ ] Create normalized wallpaper models.
+- [x] Initialize Tauri 2 project.
+- [x] Configure React and TypeScript.
+- [x] Set up Tailwind CSS.
+- [x] Establish application design system.
+- [x] Implement floating navigation.
+- [x] Build basic gallery layout.
+- [ ] Configure SQLite. (current builds persist locally through the webview)
+- [x] Create normalized wallpaper models.
 
 **Deliverable:** Working desktop application shell.
 
 ### Phase 2 — Wallhaven Integration
 
-- [ ] Implement Wallhaven provider.
-- [ ] Configure API key.
-- [ ] Implement search.
-- [ ] Implement filters.
-- [ ] Implement pagination.
-- [ ] Implement wallpaper details.
-- [ ] Load thumbnails.
-- [ ] Implement preview.
+- [x] Implement Wallhaven provider.
+- [x] Configure API key.
+- [x] Implement search.
+- [x] Implement filters.
+- [x] Implement pagination.
+- [x] Implement wallpaper details.
+- [x] Load thumbnails.
+- [x] Implement preview.
 
 **Deliverable:** Functional Wallhaven wallpaper browser.
 
 ### Phase 3 — Download System
 
-- [ ] Implement download manager.
-- [ ] Implement download queue.
-- [ ] Implement progress events.
-- [ ] Implement pause and resume where supported.
-- [ ] Implement retry.
-- [ ] Implement bulk download.
-- [ ] Implement download history.
-- [ ] Implement duplicate handling.
+- [x] Implement download manager.
+- [x] Implement download queue.
+- [x] Implement progress events.
+- [x] Implement pause and resume where supported.
+- [x] Implement retry.
+- [x] Implement bulk download.
+- [x] Implement download history.
+- [x] Implement duplicate handling.
 
 **Deliverable:** Complete local wallpaper downloader.
 
 ### Phase 4 — Additional Providers
+
+Wallhaven is the only provider in the current release. This phase stays optional.
 
 - [ ] Unsplash integration.
 - [ ] Pexels integration.
@@ -1270,12 +1272,12 @@ Test at least:
 
 ### Phase 5 — Personalization
 
-- [ ] Favorites.
-- [ ] Collections.
-- [ ] Search history.
-- [ ] Recent wallpapers.
-- [ ] Custom download directory.
-- [ ] Advanced settings.
+- [x] Favorites.
+- [x] Collections.
+- [x] Search history.
+- [x] Recent wallpapers.
+- [x] Custom download directory.
+- [x] Advanced settings.
 - [ ] Cache management.
 
 **Deliverable:** Complete wallpaper management experience.
@@ -1289,7 +1291,7 @@ Test at least:
 - [ ] Windows packaging.
 - [ ] Installer generation.
 - [ ] Portable build evaluation.
-- [ ] Release documentation.
+- [x] Release documentation and CI release workflow.
 
 **Deliverable:** First stable Windows release.
 
@@ -1364,19 +1366,19 @@ These features should remain optional and must not turn Wallflow into a backgrou
 
 A release is considered functional when:
 
-- [ ] Users can search Wallhaven without opening a browser.
-- [ ] Users can browse wallpaper thumbnails.
-- [ ] Users can preview original images.
-- [ ] Users can download individual wallpapers.
-- [ ] Users can download multiple wallpapers.
-- [ ] Download progress is displayed correctly.
-- [ ] Failed downloads can be retried.
-- [ ] Download history persists after restarting.
-- [ ] Favorites persist after restarting.
-- [ ] Users can change the download directory.
-- [ ] The interface works without a permanent sidebar.
-- [ ] The application does not require a persistent background service.
-- [ ] Provider errors do not crash the application.
+- [x] Users can search Wallhaven without opening a browser.
+- [x] Users can browse wallpaper thumbnails.
+- [x] Users can preview original images.
+- [x] Users can download individual wallpapers.
+- [x] Users can download multiple wallpapers.
+- [x] Download progress is displayed correctly.
+- [x] Failed downloads can be retried.
+- [x] Download history persists after restarting.
+- [x] Favorites persist after restarting.
+- [x] Users can change the download directory.
+- [x] The interface works without a permanent sidebar.
+- [x] The application does not require a persistent background service.
+- [x] Provider errors do not crash the application.
 
 ---
 

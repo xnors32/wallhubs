@@ -1,5 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { FEATURED_WALLPAPERS, MOCK_WALLPAPERS, mockSearch } from "@/lib/mock-data";
+import { useSettingsStore } from "@/stores/use-settings-store";
 import type { SearchQuery, SearchResponse, Wallpaper } from "@/types";
 
 export const isTauriRuntime =
@@ -44,10 +45,12 @@ export async function getWallpaperDetails(
   wallpaperId: string,
 ): Promise<Wallpaper | null> {
   if (isTauriRuntime) {
+    const apiKey = useSettingsStore.getState().settings.wallhavenApiKey;
     try {
       return await invoke<Wallpaper>("get_wallpaper_details", {
         providerId,
         wallpaperId,
+        apiKey: apiKey.trim() || null,
       });
     } catch (error) {
       console.warn("[wallflow] get_wallpaper_details failed", error);

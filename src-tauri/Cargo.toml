@@ -1,7 +1,7 @@
 [package]
 name = "wallflow"
 version = "0.1.0"
-description = "Wallflow — a multi-source wallpaper downloader"
+description = "Wallflow — a Wallhaven wallpaper downloader"
 authors = ["Wallflow"]
 edition = "2021"
 rust-version = "1.77"
@@ -19,7 +19,7 @@ tauri-plugin-dialog = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls", "stream"] }
-tokio = { version = "1", features = ["fs", "io-util"] }
+tokio = { version = "1", features = ["fs", "io-util", "macros", "time"] }
 futures-util = "0.3"
 
 [profile.release]

@@ -190,12 +190,26 @@ function TaskCard({ task }: { task: DownloadTask }) {
               )}
               {task.status === "completed" && (
                 <button
-                  onClick={() =>
+                  onClick={() => {
+                    if (isTauriRuntime) {
+                      void invoke("open_download_directory", {
+                        path: task.savedPath
+                          ? task.savedPath.replace(/[/\\][^/\\]+$/, "")
+                          : downloadDir,
+                      }).catch(() =>
+                        push({
+                          title: "Could not open folder",
+                          description: downloadDir,
+                          tone: "error",
+                        }),
+                      );
+                      return;
+                    }
                     push({
                       title: "Opening download folder",
                       description: downloadDir,
-                    })
-                  }
+                    });
+                  }}
                   className="grid h-7 w-7 place-items-center rounded-lg text-mist-500 transition-colors hover:bg-white/[0.07] hover:text-mist-100"
                   aria-label="Open file"
                 >

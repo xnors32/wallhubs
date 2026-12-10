@@ -41,8 +41,10 @@ sources can be added later without changing the UI contract.
 - Infinite masonry gallery with balanced columns, filters and smooth live sorting.
 - Immersive preview with metadata, tags, related wallpapers and collection menu.
 - Multi-select and bulk queueing from the gallery.
-- Download queue with concurrency limits, progress, retry, cancel and history.
-  Native builds stream through Rust; browser preview simulates progress.
+- Download queue with concurrency limits, progress, retry, cancel, pause/resume
+  and history. Native builds stream into a `.part` file through Rust, so paused,
+  cancelled and retried transfers are controlled for real; the browser preview
+  simulates progress.
 - Favorites, collections, recently viewed and search history persisted locally.
 - Settings for theme (midnight / OLED / graphite), filename templates, download
   folder, concurrency, duplicate handling, cache and reduced motion.

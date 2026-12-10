@@ -26,8 +26,9 @@ function ensureTicker() {
   ticker = window.setInterval(() => {
     const { tasks } = useDownloadStore.getState();
     const maxConcurrent = useSettingsStore.getState().settings.maxConcurrent;
+    // Native and simulated transfers share the same concurrency budget.
     const activeCount = tasks.filter(
-      (task) => task.status === "downloading" && task.source !== "native",
+      (task) => task.status === "downloading",
     ).length;
     let slots = Math.max(0, maxConcurrent - activeCount);
     const finished: DownloadTask[] = [];
@@ -76,7 +77,81 @@ function ensureTicker() {
         image: completed.wallpaper.thumbnailUrl,
       });
     });
+
+    pumpNative();
   }, 400);
+}
+
+function beginNativeTransfer(task: DownloadTask) {
+  const settings = useSettingsStore.getState().settings;
+  const fileName = filenameFor(task.wallpaper, settings.filenameTemplate);
+
+  void invoke<string>("download_wallpaper", {
+    id: task.id,
+    url: task.wallpaper.originalUrl,
+    fileName,
+    downloadDir: settings.downloadDir,
+    duplicateHandling: settings.duplicateHandling,
+  })
+    .then((path) => finishTask(task.id, path, task.wallpaper.fileSize))
+    .catch((error: unknown) => {
+      // Cancel is an expected exit; the cancel action already set the state.
+      const current = useDownloadStore
+        .getState()
+        .tasks.find((entry) => entry.id === task.id);
+      if (current?.status === "cancelled") return;
+
+      useDownloadStore.setState((state) => ({
+        tasks: state.tasks.map((entry) =>
+          entry.id === task.id
+            ? { ...entry, status: "failed", speed: 0, error: String(error) }
+            : entry,
+        ),
+      }));
+      useToastStore.getState().push({
+        title: "Download failed",
+        description: task.wallpaper.title,
+        tone: "error",
+      });
+      pumpNative();
+    });
+}
+
+/**
+ * Starts queued native transfers while respecting the concurrency limit.
+ * Called by the ticker and right after queue-changing actions.
+ */
+function pumpNative() {
+  const tasks = useDownloadStore.getState().tasks;
+  const maxConcurrent = useSettingsStore.getState().settings.maxConcurrent;
+  const active = tasks.filter((task) => task.status === "downloading").length;
+  const slots = Math.max(0, maxConcurrent - active);
+  if (slots === 0) return;
+
+  tasks
+    .filter((task) => task.source === "native" && task.status === "queued")
+    .slice(0, slots)
+    .forEach((task) => {
+      useDownloadStore.setState((state) => ({
+        tasks: state.tasks.map((entry) =>
+          entry.id === task.id ? { ...entry, status: "downloading" } : entry,
+        ),
+      }));
+      beginNativeTransfer(task);
+    });
+}
+
+/** Sends a control signal to the Rust transfer with this id. */
+async function nativeControl(
+  command: "pause_download" | "resume_download" | "cancel_download",
+  id: string,
+): Promise<boolean> {
+  try {
+    return await invoke<boolean>(command, { id });
+  } catch (error) {
+    console.warn(`[wallflow] ${command} failed`, error);
+    return false;
+  }
 }
 
 function finishTask(id: string, path: string, bytes: number) {
@@ -113,6 +188,7 @@ function finishTask(id: string, path: string, bytes: number) {
       image: finished.wallpaper.thumbnailUrl,
     });
   }
+  pumpNative();
 }
 
 export const useDownloadStore = create<DownloadState>()(
@@ -138,7 +214,7 @@ export const useDownloadStore = create<DownloadState>()(
         const task: DownloadTask = {
           id: crypto.randomUUID(),
           wallpaper,
-          status: isTauriRuntime ? "downloading" : "queued",
+          status: "queued",
           downloadedBytes: 0,
           totalBytes: wallpaper.fileSize,
           speed: 0,
@@ -154,77 +230,108 @@ export const useDownloadStore = create<DownloadState>()(
         });
 
         if (isTauriRuntime) {
-          const settings = useSettingsStore.getState().settings;
-          const fileName = filenameFor(wallpaper, settings.filenameTemplate);
-
-          void invoke<string>("download_wallpaper", {
-            id: task.id,
-            url: wallpaper.originalUrl,
-            fileName,
-            downloadDir: settings.downloadDir,
-            duplicateHandling: settings.duplicateHandling,
-          })
-            .then((path) => finishTask(task.id, path, wallpaper.fileSize))
-            .catch((error: unknown) => {
-              useDownloadStore.setState((state) => ({
-                tasks: state.tasks.map((entry) =>
-                  entry.id === task.id
-                    ? {
-                        ...entry,
-                        status: "failed",
-                        speed: 0,
-                        error: String(error),
-                      }
-                    : entry,
-                ),
-              }));
-              useToastStore.getState().push({
-                title: "Download failed",
-                description: wallpaper.title,
-                tone: "error",
-              });
-            });
+          pumpNative();
           return;
         }
 
         ensureTicker();
       },
 
-      pause: (id) =>
-        set({
-          tasks: get().tasks.map((task) =>
-            task.id === id ? { ...task, status: "paused", speed: 0 } : task,
-          ),
-        }),
+      pause: (id) => {
+        const task = get().tasks.find((entry) => entry.id === id);
+        if (!task || task.status !== "downloading") return;
 
-      resume: (id) =>
         set({
-          tasks: get().tasks.map((task) =>
-            task.id === id ? { ...task, status: "queued" } : task,
+          tasks: get().tasks.map((entry) =>
+            entry.id === id ? { ...entry, status: "paused", speed: 0 } : entry,
           ),
-        }),
+        });
 
-      cancel: (id) =>
-        set({
-          tasks: get().tasks.map((task) =>
-            task.id === id ? { ...task, status: "cancelled", speed: 0 } : task,
-          ),
-        }),
+        if (task.source === "native") void nativeControl("pause_download", id);
+        pumpNative();
+      },
 
-      retry: (id) =>
+      resume: (id) => {
+        const task = get().tasks.find((entry) => entry.id === id);
+        if (!task) return;
+        if (task.status !== "paused" && task.status !== "queued") return;
+
+        if (task.source !== "native") {
+          set({
+            tasks: get().tasks.map((entry) =>
+              entry.id === id ? { ...entry, status: "queued" } : entry,
+            ),
+          });
+          ensureTicker();
+          return;
+        }
+
+        if (task.status === "queued") {
+          pumpNative();
+          return;
+        }
+
         set({
-          tasks: get().tasks.map((task) =>
-            task.id === id
-              ? {
-                  ...task,
-                  status: "queued",
-                  downloadedBytes: 0,
-                  speed: 0,
-                  error: undefined,
-                }
-              : task,
+          tasks: get().tasks.map((entry) =>
+            entry.id === id ? { ...entry, status: "downloading" } : entry,
           ),
-        }),
+        });
+
+        // A paused transfer keeps running in Rust, but that state does not
+        // survive an app restart. Queue a fresh transfer when the original is
+        // gone.
+        void nativeControl("resume_download", id).then((alive) => {
+          if (alive) return;
+          set({
+            tasks: get().tasks.map((entry) =>
+              entry.id === id ? { ...entry, status: "queued" } : entry,
+            ),
+          });
+          pumpNative();
+        });
+      },
+
+      cancel: (id) => {
+        const task = get().tasks.find((entry) => entry.id === id);
+        if (!task) return;
+        if (task.status === "completed" || task.status === "cancelled") return;
+
+        set({
+          tasks: get().tasks.map((entry) =>
+            entry.id === id
+              ? { ...entry, status: "cancelled", speed: 0 }
+              : entry,
+          ),
+        });
+
+        if (task.source === "native") void nativeControl("cancel_download", id);
+        pumpNative();
+      },
+
+      retry: (id) => {
+        const task = get().tasks.find((entry) => entry.id === id);
+        if (!task) return;
+        if (task.status !== "failed" && task.status !== "cancelled") return;
+
+        const restarted: DownloadTask = {
+          ...task,
+          status: "queued",
+          downloadedBytes: 0,
+          speed: 0,
+          error: undefined,
+          completedAt: undefined,
+          savedPath: undefined,
+        };
+
+        set({
+          tasks: get().tasks.map((entry) =>
+            entry.id === id ? restarted : entry,
+          ),
+        });
+
+        if (task.source === "native") pumpNative();
+        else ensureTicker();
+      },
 
       removeTask: (id) =>
         set({ tasks: get().tasks.filter((task) => task.id !== id) }),
