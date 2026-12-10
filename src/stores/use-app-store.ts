@@ -1,10 +1,9 @@
 import { create } from "zustand";
-import type { ProviderId, Purity, SortKey, Wallpaper } from "@/types";
+import type { Purity, SortKey, Wallpaper } from "@/types";
 
 interface AppState {
   searchInput: string;
   query: string;
-  providers: ProviderId[];
   category: string | null;
   sort: SortKey;
   aspect: string | null;
@@ -14,13 +13,12 @@ interface AppState {
   preview: Wallpaper | null;
   selectionMode: boolean;
   selectedIds: string[];
-  searchFocusRequest: number;
+  searchOpen: boolean;
 
   setSearchInput: (value: string) => void;
   commitSearch: (value: string) => void;
-  requestSearchFocus: () => void;
-  toggleProvider: (provider: ProviderId) => void;
-  setProviders: (providers: ProviderId[]) => void;
+  openSearch: () => void;
+  closeSearch: () => void;
   setCategory: (category: string | null) => void;
   setSort: (sort: SortKey) => void;
   setAspect: (aspect: string | null) => void;
@@ -39,7 +37,6 @@ interface AppState {
 export const useAppStore = create<AppState>((set, get) => ({
   searchInput: "",
   query: "",
-  providers: [],
   category: null,
   sort: "relevance",
   aspect: null,
@@ -49,21 +46,14 @@ export const useAppStore = create<AppState>((set, get) => ({
   preview: null,
   selectionMode: false,
   selectedIds: [],
-  searchFocusRequest: 0,
+  searchOpen: false,
 
   setSearchInput: (searchInput) => set({ searchInput }),
   commitSearch: (value) => set({ searchInput: value, query: value.trim() }),
-  requestSearchFocus: () =>
-    set({ searchFocusRequest: get().searchFocusRequest + 1 }),
-  toggleProvider: (provider) => {
-    const current = get().providers;
-    set({
-      providers: current.includes(provider)
-        ? current.filter((id) => id !== provider)
-        : [...current, provider],
-    });
-  },
-  setProviders: (providers) => set({ providers }),
+  // Searching is a full-context switch; drop the preview so Esc always has a
+  // single, predictable target.
+  openSearch: () => set({ searchOpen: true, preview: null }),
+  closeSearch: () => set({ searchOpen: false }),
   setCategory: (category) => set({ category }),
   setSort: (sort) => set({ sort }),
   setAspect: (aspect) => set({ aspect }),
@@ -73,12 +63,11 @@ export const useAppStore = create<AppState>((set, get) => ({
     const next = current.includes(purity)
       ? current.filter((p) => p !== purity)
       : [...current, purity];
-    // Pastikan minimal satu opsi aktif
+    // Keep at least one option active.
     set({ purity: next.length > 0 ? next : current });
   },
   resetFilters: () =>
     set({
-      providers: [],
       category: null,
       aspect: null,
       minWidth: null,

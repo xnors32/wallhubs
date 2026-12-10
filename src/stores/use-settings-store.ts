@@ -35,6 +35,15 @@ export const useSettingsStore = create<SettingsState>()(
     {
       name: "wallflow-settings",
       version: 1,
+      // Persisted settings from older builds may miss newer keys. Merge over
+      // the defaults so every field is always present.
+      merge: (persisted, current) => {
+        const saved = (persisted as Partial<SettingsState> | undefined)?.settings;
+        return {
+          ...current,
+          settings: { ...defaults, ...saved },
+        };
+      },
     },
   ),
 );

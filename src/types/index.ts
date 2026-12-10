@@ -1,9 +1,4 @@
-export type ProviderId =
-  | "wallhaven"
-  | "unsplash"
-  | "pexels"
-  | "pixabay"
-  | "deviantart";
+export type ProviderId = "wallhaven";
 
 export type SortKey = "relevance" | "latest" | "popular" | "random";
 
@@ -44,6 +39,7 @@ export interface SearchQuery {
   aspect?: string | null;
   minWidth?: number | null;
   purity?: Purity[];
+  apiKey?: string;
   page: number;
   perPage: number;
 }

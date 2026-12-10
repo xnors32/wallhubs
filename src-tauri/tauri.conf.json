@@ -34,8 +34,8 @@
     "active": true,
     "targets": "all",
     "category": "Photography",
-    "shortDescription": "Multi-source wallpaper discovery and downloader",
-    "longDescription": "Wallflow brings Wallhaven, Unsplash, Pexels, Pixabay and DeviantArt into one immersive desktop gallery.",
+    "shortDescription": "Wallhaven wallpaper discovery and downloader",
+    "longDescription": "Wallflow brings the Wallhaven archive into one immersive desktop gallery for browsing, previewing and downloading wallpapers.",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",

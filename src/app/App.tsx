@@ -1,7 +1,8 @@
 import { useEffect } from "react";
 import { MotionConfig, motion } from "framer-motion";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useLocation } from "react-router-dom";
 import { FloatingNavigation } from "@/components/navigation/FloatingNavigation";
+import { SearchOverlay } from "@/components/search/SearchOverlay";
 import { WallpaperPreview } from "@/components/preview/WallpaperPreview";
 import { DownloadPanel } from "@/components/downloads/DownloadPanel";
 import { Toaster } from "@/components/feedback/Toaster";
@@ -13,8 +14,7 @@ const EASE = [0.22, 1, 0.36, 1] as const;
 
 export function App() {
   const location = useLocation();
-  const navigate = useNavigate();
-  const requestSearchFocus = useAppStore((state) => state.requestSearchFocus);
+  const openSearch = useAppStore((state) => state.openSearch);
   const reduceMotion = useSettingsStore((state) => state.settings.reduceMotion);
   const theme = useSettingsStore((state) => state.settings.theme);
 
@@ -36,18 +36,16 @@ export function App() {
 
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
-        if (location.pathname !== "/") navigate("/");
-        requestSearchFocus();
+        openSearch();
       } else if (event.key === "/" && !typing) {
         event.preventDefault();
-        if (location.pathname !== "/") navigate("/");
-        requestSearchFocus();
+        openSearch();
       }
     };
 
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [location.pathname, navigate, requestSearchFocus]);
+  }, [openSearch]);
 
   return (
     <MotionConfig
@@ -68,6 +66,7 @@ export function App() {
 
         {location.pathname !== "/downloads" && <DownloadPanel />}
         <WallpaperPreview />
+        <SearchOverlay />
         <Toaster />
       </div>
     </MotionConfig>

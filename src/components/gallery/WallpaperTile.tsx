@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { Check, Download, Heart } from "lucide-react";
 import type { Wallpaper } from "@/types";
@@ -10,11 +10,24 @@ import { useDownloadStore } from "@/stores/use-download-store";
 interface WallpaperTileProps {
   wallpaper: Wallpaper;
   index: number;
+  priority?: boolean;
 }
 
-export function WallpaperTile({ wallpaper, index }: WallpaperTileProps) {
+export function WallpaperTile({ wallpaper, index, priority = false }: WallpaperTileProps) {
   const [loaded, setLoaded] = useState(false);
   const [failed, setFailed] = useState(false);
+  const imageRef = useRef<HTMLImageElement>(null);
+
+  // Cached images can finish before React attaches onLoad. Check completeness
+  // once mounted so a tile never stays stuck behind its skeleton.
+  useEffect(() => {
+    const image = imageRef.current;
+    if (!image) return;
+    if (image.complete) {
+      if (image.naturalWidth > 0) setLoaded(true);
+      else setFailed(true);
+    }
+  }, [wallpaper.thumbnailUrl]);
 
   const openPreview = useAppStore((state) => state.openPreview);
   const selectionMode = useAppStore((state) => state.selectionMode);
@@ -41,11 +54,11 @@ export function WallpaperTile({ wallpaper, index }: WallpaperTileProps) {
       initial={{ opacity: 0, y: 16 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{
-        duration: 0.45,
-        delay: Math.min((index % 12) * 0.035, 0.28),
+        duration: 0.4,
+        delay: Math.min((index % 8) * 0.02, 0.14),
         ease: [0.22, 1, 0.36, 1],
       }}
-      className="mb-3.5 break-inside-avoid sm:mb-4"
+      className="min-w-0"
     >
       <div
         role="button"
@@ -53,6 +66,12 @@ export function WallpaperTile({ wallpaper, index }: WallpaperTileProps) {
         aria-label={`Preview ${wallpaper.title}`}
         onClick={handleOpen}
         onMouseEnter={() => {
+          const image = new Image();
+          image.src = wallpaper.previewUrl;
+        }}
+        onPointerDown={() => {
+          // Touch devices never fire hover, so warm the preview on first press
+          // to keep the modal from opening on a blank stage.
           const image = new Image();
           image.src = wallpaper.previewUrl;
         }}
@@ -73,14 +92,24 @@ export function WallpaperTile({ wallpaper, index }: WallpaperTileProps) {
         style={{ aspectRatio: `${wallpaper.width} / ${wallpaper.height}` }}
       >
         {!loaded && !failed && (
-          <div className="absolute inset-0 shimmer bg-white/[0.02]" aria-hidden />
+          <div
+            className="absolute inset-0"
+            style={{
+              background: `linear-gradient(150deg, ${wallpaper.colors[0] ?? "#14141c"}, ${wallpaper.colors[2] ?? "#4a4a5e"})`,
+            }}
+            aria-hidden
+          >
+            <div className="absolute inset-0 bg-ink-950/55" />
+            <div className="absolute inset-0 bg-[radial-gradient(120%_80%_at_20%_0%,rgba(255,255,255,0.08),transparent_60%)]" />
+            <div className="absolute inset-0 shimmer" />
+          </div>
         )}
 
         {failed ? (
           <div
             className="absolute inset-0 grid place-items-center"
             style={{
-              background: `linear-gradient(150deg, ${wallpaper.colors[0]}, ${wallpaper.colors[2]})`,
+              background: `linear-gradient(150deg, ${wallpaper.colors[0] ?? "#14141c"}, ${wallpaper.colors[2] ?? "#4a4a5e"})`,
             }}
           >
             <span className="px-6 text-center font-display text-lg font-medium text-white/70">
@@ -89,15 +118,18 @@ export function WallpaperTile({ wallpaper, index }: WallpaperTileProps) {
           </div>
         ) : (
           <img
+            ref={imageRef}
             src={wallpaper.thumbnailUrl}
             alt={wallpaper.title}
-            loading="lazy"
+            loading={priority ? "eager" : "lazy"}
+            fetchPriority={priority ? "high" : "auto"}
             decoding="async"
+            draggable={false}
             onLoad={() => setLoaded(true)}
             onError={() => setFailed(true)}
             className={cn(
               "absolute inset-0 h-full w-full object-cover",
-              "transition-[transform,opacity,filter] duration-700 ease-out",
+              "transition-[transform,opacity,filter] duration-500 ease-out",
               "group-hover:scale-[1.035]",
               loaded ? "opacity-100" : "opacity-0",
             )}

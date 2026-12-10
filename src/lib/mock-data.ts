@@ -1,6 +1,6 @@
 import type {
-  ProviderId,
   ProviderInfo,
+  Purity,
   SearchQuery,
   SearchResponse,
   Wallpaper,
@@ -80,7 +80,7 @@ const RESOLUTIONS: Array<[number, number]> = [
   [2560, 1600],
   [1440, 2560],
   [2880, 1800],
-  [1920, 1200],
+  [2560, 1920],
   [1080, 1920],
   [3840, 1600],
   [2560, 1080],
@@ -120,39 +120,30 @@ const TAG_POOL: Record<string, string[]> = {
   space: ["space", "nebula", "stars", "cosmos"],
 };
 
-const PROVIDER_CYCLE: ProviderId[] = [
-  "wallhaven",
-  "unsplash",
-  "wallhaven",
-  "pexels",
-  "wallhaven",
-  "pixabay",
-  "wallhaven",
-  "deviantart",
-  "unsplash",
-  "wallhaven",
-];
-
 function thumb(seed: string, width: number, height: number) {
   return `https://picsum.photos/seed/${seed}/${width}/${height}`;
 }
 
+/**
+ * The browser preview ships with a bundled Wallhaven-shaped catalogue so the
+ * interface stays explorable without the Rust core. The native build calls the
+ * real Wallhaven API (see src-tauri/src/lib.rs).
+ */
 export const MOCK_WALLPAPERS: Wallpaper[] = TITLES.map((title, index) => {
   const [width, height] = RESOLUTIONS[index % RESOLUTIONS.length];
   const category = CATEGORY_IDS[index % CATEGORY_IDS.length];
-  const providerId = PROVIDER_CYCLE[index % PROVIDER_CYCLE.length];
   const seed = `wallflow-${String(index + 1).padStart(2, "0")}`;
-  const thumbWidth = 760;
+  const thumbWidth = 640;
   const thumbHeight = Math.round((thumbWidth * height) / width);
-  const previewWidth = 1400;
+  const previewWidth = 1200;
   const previewHeight = Math.round((previewWidth * height) / width);
 
   return {
-    id: `${providerId}-${seed}`,
-    providerId,
+    id: `wallhaven-${seed}`,
+    providerId: "wallhaven",
     title,
     description:
-      "A quiet study in light and composition — collected from the open web and normalized for Wallflow.",
+      "A quiet study in light and composition — pulled from Wallhaven and normalized for Wallflow.",
     thumbnailUrl: thumb(seed, thumbWidth, thumbHeight),
     previewUrl: thumb(seed, previewWidth, previewHeight),
     originalUrl: thumb(seed, width, height),
@@ -161,7 +152,7 @@ export const MOCK_WALLPAPERS: Wallpaper[] = TITLES.map((title, index) => {
     fileSize: 2_400_000 + ((index * 7919) % 9_600_000),
     fileType: index % 5 === 0 ? "png" : "jpg",
     authorName: AUTHORS[index % AUTHORS.length],
-    sourceUrl: `https://example.com/${providerId}/${seed}`,
+    sourceUrl: `https://wallhaven.cc/search?q=${encodeURIComponent(title)}`,
     colors: PALETTES[index % PALETTES.length],
     tags: TAG_POOL[category].slice(0, 3),
     category,
@@ -186,49 +177,6 @@ export const PROVIDERS: ProviderInfo[] = [
     count: "1.2M+",
     categories: ["anime", "gaming", "abstract", "photography"],
   },
-  {
-    id: "unsplash",
-    name: "Unsplash",
-    tagline: "Editorial photography",
-    description:
-      "High-resolution photography from a global community of independent creators.",
-    accent: "from-[#f5f5f7] via-[#c9c8d3] to-[#777683]",
-    glow: "rgba(245,245,247,0.22)",
-    count: "3.4M+",
-    categories: ["nature", "architecture", "minimal", "photography"],
-  },
-  {
-    id: "pexels",
-    name: "Pexels",
-    tagline: "Everyday beauty",
-    description: "Free stock photography and video with a warm, human point of view.",
-    accent: "from-[#5eead4] via-[#2dd4bf] to-[#0f766e]",
-    glow: "rgba(94,234,212,0.28)",
-    count: "2.1M+",
-    categories: ["nature", "photography", "architecture"],
-  },
-  {
-    id: "pixabay",
-    name: "Pixabay",
-    tagline: "Everything, openly",
-    description:
-      "Photos, illustrations and vector art released under a generous open license.",
-    accent: "from-[#f2c98a] via-[#f59e0b] to-[#b45309]",
-    glow: "rgba(242,201,138,0.26)",
-    count: "4.5M+",
-    categories: ["abstract", "anime", "minimal"],
-  },
-  {
-    id: "deviantart",
-    name: "DeviantArt",
-    tagline: "By artists, for artists",
-    description:
-      "A living gallery of digital art, illustration and character work from independent artists.",
-    accent: "from-[#ff9bad] via-[#f472b6] to-[#a21caf]",
-    glow: "rgba(255,155,173,0.28)",
-    count: "900K+",
-    categories: ["anime", "gaming", "abstract"],
-  },
 ];
 
 export const CATEGORIES: Array<{ id: string; label: string; seed: string }> = [
@@ -248,7 +196,7 @@ export const TRENDING_SEARCHES = [
   "minimal dark",
   "cyberpunk",
   "mountain fog",
-  "studio ghibli",
+  "anime landscape",
   "neon city",
 ];
 
@@ -263,23 +211,29 @@ function hash(value: string) {
 function aspectBucket(width: number, height: number) {
   const ratio = width / height;
   if (ratio > 2.1) return "21:9";
-  if (ratio > 1.62) return "16:9";
+  if (ratio > 1.7) return "16:9";
   if (ratio > 1.5) return "16:10";
   if (ratio > 1.2) return "4:3";
   if (ratio < 0.85) return "9:16";
   return "1:1";
 }
 
+/** Deterministic mock purity so the purity filter is demonstrable in preview. */
+function mockPurity(id: string) {
+  return hash(id) % 9 === 0 ? "sketchy" : "sfw";
+}
+
 export function mockSearch(query: SearchQuery): SearchResponse {
   const term = query.query?.trim().toLowerCase() ?? "";
-  const hasProviderFilter = query.providers.length > 0;
+  const purities: Purity[] = query.purity?.length ? query.purity : ["sfw"];
 
   let items = MOCK_WALLPAPERS.filter((wallpaper) => {
-    if (hasProviderFilter && !query.providers.includes(wallpaper.providerId)) return false;
     if (query.category && wallpaper.category !== query.category) return false;
     if (query.aspect && aspectBucket(wallpaper.width, wallpaper.height) !== query.aspect)
       return false;
     if (query.minWidth && wallpaper.width < query.minWidth) return false;
+    if (!purities.includes(mockPurity(wallpaper.id) as Purity))
+      return false;
     if (!term) return true;
     const haystack = [
       wallpaper.title,
@@ -295,18 +249,19 @@ export function mockSearch(query: SearchQuery): SearchResponse {
   if (query.sort === "latest") {
     items = [...items].sort((a, b) => hash(b.id) - hash(a.id));
   } else if (query.sort === "popular") {
-    items = [...items].sort((a, b) => hash(a.id) % 1000 - (hash(b.id) % 1000));
+    items = [...items].sort((a, b) => (hash(a.id) % 1000) - (hash(b.id) % 1000));
   } else if (query.sort === "random") {
     items = [...items].sort((a, b) => hash(a.id + "r") - hash(b.id + "r"));
   }
 
-  const start = (query.page - 1) * query.perPage;
-  const pageItems = items.slice(start, start + query.perPage);
+  const perPage = query.perPage > 0 ? query.perPage : 24;
+  const start = (Math.max(query.page, 1) - 1) * perPage;
+  const pageItems = items.slice(start, start + perPage);
 
   return {
     items: pageItems,
-    page: query.page,
-    hasMore: start + query.perPage < items.length,
+    page: Math.max(query.page, 1),
+    hasMore: start + perPage < items.length,
     total: items.length,
   };
 }

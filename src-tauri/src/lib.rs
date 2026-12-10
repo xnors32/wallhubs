@@ -16,11 +16,13 @@ struct SearchQuery {
     providers: Vec<String>,
     category: Option<String>,
     sort: Option<String>,
+    aspect: Option<String>,
     #[serde(default)]
     min_width: Option<u32>,
+    #[serde(default)]
+    purity: Option<Vec<String>>,
+    api_key: Option<String>,
     page: Option<u32>,
-    #[serde(default, rename = "perPage")]
-    _per_page: Option<u32>,
 }
 
 #[derive(Debug, Serialize)]
@@ -159,24 +161,55 @@ fn client() -> Result<reqwest::Client, String> {
         .map_err(|error| error.to_string())
 }
 
-fn with_api_key(request: reqwest::RequestBuilder) -> reqwest::RequestBuilder {
-    match std::env::var("WALLHAVEN_API_KEY") {
-        Ok(key) if !key.trim().is_empty() => request.query(&[("apikey", key)]),
-        _ => request,
+fn with_api_key(request: reqwest::RequestBuilder, api_key: Option<&str>) -> reqwest::RequestBuilder {
+    let key = api_key
+        .map(str::trim)
+        .filter(|key| !key.is_empty())
+        .map(str::to_string)
+        .or_else(|| {
+            std::env::var("WALLHAVEN_API_KEY")
+                .ok()
+                .filter(|key| !key.trim().is_empty())
+        });
+
+    match key {
+        Some(key) => request.query(&[("apikey", key)]),
+        None => request,
     }
+}
+
+/// Wallhaven uses a three-bit purity mask: SFW=100, Sketchy=010, NSFW=001.
+fn wallhaven_purity(values: Option<&[String]>) -> String {
+    let Some(values) = values else {
+        return "100".to_string();
+    };
+    if values.is_empty() {
+        return "100".to_string();
+    }
+
+    let has = |name: &str| values.iter().any(|value| value.eq_ignore_ascii_case(name));
+    let mut mask = String::with_capacity(3);
+    mask.push(if has("sfw") { '1' } else { '0' });
+    mask.push(if has("sketchy") { '1' } else { '0' });
+    mask.push(if has("nsfw") { '1' } else { '0' });
+
+    if mask == "000" {
+        "100".to_string()
+    } else {
+        mask
+    }
+}
+
+fn at_least_for(width: u32) -> String {
+    let height = ((width as f64) * 9.0 / 16.0).round() as u32;
+    format!("{width}x{}", height.max(1))
 }
 
 #[tauri::command]
 async fn search_wallpapers(query: SearchQuery) -> Result<SearchResponse, String> {
-    // Native multi-source merging lands provider by provider. Wallhaven is
-    // live; other providers fall back to the bundled catalogue in the client.
-    let wallhaven_requested = query.providers.is_empty()
-        || query.providers.iter().any(|provider| provider == "wallhaven");
-
-    if !wallhaven_requested {
-        return Err("Selected provider has no native integration yet".to_string());
-    }
-
+    // Wallhaven is the only provider. The `providers` field is kept for
+    // forward-compatibility with older clients.
+    let _ = &query.providers;
     search_impl(&query).await
 }
 
@@ -189,17 +222,30 @@ async fn search_impl(query: &SearchQuery) -> Result<SearchResponse, String> {
         "top" => "toplist",
         _ => "relevance",
     };
-    let categories = match query.category.as_deref() {
-        Some("anime") => "010",
-        Some("people") => "001",
-        _ => "100",
+
+    // Wallhaven only has general/anime/people categories. Moods (nature,
+    // minimal, space…) become search terms on top of the general category.
+    let (categories, mood_term) = match query.category.as_deref() {
+        Some("anime") => ("010", None),
+        Some("people") => ("001", None),
+        Some("gaming") => ("111", Some("gaming")),
+        Some("nature") => ("111", Some("nature")),
+        Some("minimal") => ("111", Some("minimal")),
+        Some("abstract") => ("111", Some("abstract")),
+        Some("architecture") => ("111", Some("architecture")),
+        Some("photography") => ("111", Some("photography")),
+        Some("space") => ("111", Some("space")),
+        _ => ("111", None),
     };
 
     let mut request = client()?
         .get(format!("{WALLHAVEN_API}/search"))
         .query(&[
             ("page", page.to_string()),
-            ("purity", "100".to_string()),
+            (
+                "purity",
+                wallhaven_purity(query.purity.as_deref()),
+            ),
             ("sorting", sorting.to_string()),
             ("categories", categories.to_string()),
         ]);
@@ -208,20 +254,36 @@ async fn search_impl(query: &SearchQuery) -> Result<SearchResponse, String> {
         request = request.query(&[("topRange", "1M".to_string())]);
     }
 
+    let mut terms: Vec<String> = Vec::new();
     if let Some(term) = query
         .query
         .as_deref()
         .map(str::trim)
         .filter(|term| !term.is_empty())
     {
-        request = request.query(&[("q", term.to_string())]);
+        terms.push(term.to_string());
+    }
+    if let Some(mood) = mood_term {
+        terms.push(mood.to_string());
+    }
+    if !terms.is_empty() {
+        request = request.query(&[("q", terms.join(" "))]);
+    }
+
+    if let Some(aspect) = query
+        .aspect
+        .as_deref()
+        .map(str::trim)
+        .filter(|aspect| !aspect.is_empty())
+    {
+        request = request.query(&[("ratios", aspect.replace(':', "x"))]);
     }
 
     if let Some(min_width) = query.min_width {
-        request = request.query(&[("atleast", format!("{min_width}x{min_width}"))]);
+        request = request.query(&[("atleast", at_least_for(min_width))]);
     }
 
-    let response = with_api_key(request)
+    let response = with_api_key(request, query.api_key.as_deref())
         .send()
         .await
         .map_err(|error| error.to_string())?;
@@ -267,9 +329,11 @@ async fn get_featured_wallpapers() -> Result<Vec<Wallpaper>, String> {
         providers: vec!["wallhaven".to_string()],
         category: None,
         sort: Some("top".to_string()),
+        aspect: None,
         min_width: Some(1920),
+        purity: Some(vec!["sfw".to_string()]),
+        api_key: None,
         page: Some(1),
-        _per_page: Some(8),
     };
 
     let response = search_impl(&query).await?;
@@ -286,7 +350,7 @@ async fn get_wallpaper_details(
     }
 
     let request = client()?.get(format!("{WALLHAVEN_API}/w/{wallpaper_id}"));
-    let response = with_api_key(request)
+    let response = with_api_key(request, None)
         .send()
         .await
         .map_err(|error| error.to_string())?;
@@ -301,38 +365,12 @@ async fn get_wallpaper_details(
 
 #[tauri::command]
 fn get_available_providers() -> Vec<ProviderInfo> {
-    vec![
-        ProviderInfo {
-            id: "wallhaven",
-            name: "Wallhaven",
-            enabled: true,
-            implemented: true,
-        },
-        ProviderInfo {
-            id: "unsplash",
-            name: "Unsplash",
-            enabled: true,
-            implemented: false,
-        },
-        ProviderInfo {
-            id: "pexels",
-            name: "Pexels",
-            enabled: true,
-            implemented: false,
-        },
-        ProviderInfo {
-            id: "pixabay",
-            name: "Pixabay",
-            enabled: true,
-            implemented: false,
-        },
-        ProviderInfo {
-            id: "deviantart",
-            name: "DeviantArt",
-            enabled: true,
-            implemented: false,
-        },
-    ]
+    vec![ProviderInfo {
+        id: "wallhaven",
+        name: "Wallhaven",
+        enabled: true,
+        implemented: true,
+    }]
 }
 
 #[derive(Clone, Serialize)]

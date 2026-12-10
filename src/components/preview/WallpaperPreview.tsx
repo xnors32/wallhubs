@@ -61,7 +61,7 @@ export function WallpaperPreview() {
       (wallpaper) =>
         wallpaper.id !== preview.id &&
         (wallpaper.category === preview.category ||
-          wallpaper.providerId === preview.providerId),
+          wallpaper.tags.some((tag) => preview.tags.includes(tag))),
     ).slice(0, 6);
   }, [preview]);
 

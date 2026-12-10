@@ -1,7 +1,14 @@
 import { useMemo, useState } from "react";
-import { ArrowRight, Check, SlidersHorizontal, Sparkles, SquareCheck } from "lucide-react";
+import {
+  ArrowRight,
+  Check,
+  Loader2,
+  SlidersHorizontal,
+  Sparkles,
+  SquareCheck,
+} from "lucide-react";
 import { Link } from "react-router-dom";
-import { CATEGORIES, PROVIDERS, TRENDING_SEARCHES } from "@/lib/mock-data";
+import { CATEGORIES, TRENDING_SEARCHES } from "@/lib/mock-data";
 import { cn } from "@/lib/utils";
 import { useWallpaperSearch } from "@/hooks/use-wallpapers";
 import { useAppStore } from "@/stores/use-app-store";
@@ -17,34 +24,39 @@ export function Discover() {
   const [filtersOpen, setFiltersOpen] = useState(false);
 
   const query = useAppStore((state) => state.query);
-  const providers = useAppStore((state) => state.providers);
   const category = useAppStore((state) => state.category);
   const setCategory = useAppStore((state) => state.setCategory);
-  const toggleProvider = useAppStore((state) => state.toggleProvider);
-  const setProviders = useAppStore((state) => state.setProviders);
   const aspect = useAppStore((state) => state.aspect);
   const minWidth = useAppStore((state) => state.minWidth);
   const sort = useAppStore((state) => state.sort);
+  const purity = useAppStore((state) => state.purity);
   const selectionMode = useAppStore((state) => state.selectionMode);
   const toggleSelectionMode = useAppStore((state) => state.toggleSelectionMode);
   const commitSearch = useAppStore((state) => state.commitSearch);
   const recordSearch = useLibraryStore((state) => state.recordSearch);
 
-  const { data } = useWallpaperSearch();
+  const { data, isFetching, isPlaceholderData } = useWallpaperSearch();
   const total = data?.pages[0]?.total ?? 0;
 
+  const purityFiltered = purity.length !== 1 || !purity.includes("sfw");
+
   const isFiltering = Boolean(
-    query || providers.length || category || aspect || minWidth || sort !== "relevance",
+    query ||
+      category ||
+      aspect ||
+      minWidth ||
+      sort !== "relevance" ||
+      purityFiltered,
   );
 
   const activeFilters = useMemo(
     () =>
-      providers.length +
       (category ? 1 : 0) +
       (aspect ? 1 : 0) +
       (minWidth ? 1 : 0) +
-      (sort !== "relevance" ? 1 : 0),
-    [providers.length, category, aspect, minWidth, sort],
+      (sort !== "relevance" ? 1 : 0) +
+      (purityFiltered ? 1 : 0),
+    [category, aspect, minWidth, sort, purityFiltered],
   );
 
   const categoryLabel =
@@ -64,7 +76,7 @@ export function Discover() {
                 <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-mint" />
               </span>
               <span className="text-[10.5px] font-semibold uppercase tracking-[0.2em] text-mist-500">
-                Five sources, one quiet place
+                One archive, zero noise
               </span>
             </div>
 
@@ -75,8 +87,8 @@ export function Discover() {
             </h1>
 
             <p className="mt-5 max-w-xl text-[14px] leading-relaxed text-mist-400 sm:text-[15px]">
-              Search Wallhaven, Unsplash, Pexels, Pixabay and DeviantArt at once.
-              Preview in full resolution, then keep only what you love.
+              Search the entire Wallhaven archive in one quiet gallery. Preview
+              every piece in full resolution, then keep only what you love.
             </p>
 
             <GlobalSearch
@@ -93,7 +105,7 @@ export function Discover() {
                   key={term}
                   onClick={() => {
                     commitSearch(term);
-                    recordSearch(term, providers);
+                    recordSearch(term, ["wallhaven"]);
                   }}
                   className="rounded-full border border-white/[0.06] bg-white/[0.025] px-2.5 py-1 text-mist-400 transition-colors hover:border-white/15 hover:bg-white/[0.06] hover:text-mist-200"
                 >
@@ -102,42 +114,19 @@ export function Discover() {
               ))}
             </div>
 
-            {/* provider chips */}
-            <div className="mt-7 flex flex-wrap items-center gap-1.5">
-              <button
-                onClick={() => setProviders([])}
-                className={cn(
-                  "h-8 rounded-full border px-3.5 text-[12px] font-medium transition-all duration-200",
-                  providers.length === 0
-                    ? "border-white/20 bg-white/[0.1] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.1)]"
-                    : "border-white/[0.07] bg-white/[0.025] text-mist-400 hover:border-white/15 hover:text-mist-200",
-                )}
+            {/* source badge */}
+            <div className="mt-7 flex flex-wrap items-center gap-2">
+              <Link
+                to="/explore"
+                className="group flex h-8 items-center gap-2 rounded-full border border-white/[0.1] bg-white/[0.06] px-3.5 text-[12px] font-medium text-mist-200 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] transition-all duration-200 hover:border-white/20 hover:bg-white/[0.1] hover:text-white"
               >
-                All sources
-              </button>
-              {PROVIDERS.map((provider) => {
-                const active = providers.includes(provider.id);
-                return (
-                  <button
-                    key={provider.id}
-                    onClick={() => toggleProvider(provider.id)}
-                    className={cn(
-                      "flex h-8 items-center gap-1.5 rounded-full border px-3 text-[12px] font-medium transition-all duration-200",
-                      active
-                        ? "border-white/20 bg-white/[0.1] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.1)]"
-                        : "border-white/[0.07] bg-white/[0.025] text-mist-400 hover:border-white/15 hover:text-mist-200",
-                    )}
-                  >
-                    <span
-                      className={cn(
-                        "h-1.5 w-1.5 rounded-full bg-gradient-to-br",
-                        provider.accent,
-                      )}
-                    />
-                    {provider.name}
-                  </button>
-                );
-              })}
+                <span className="h-1.5 w-1.5 rounded-full bg-gradient-to-br from-[#8b9cff] via-[#a78bfa] to-[#5eead4]" />
+                Wallhaven
+                <ArrowRight className="h-3 w-3 text-mist-500 transition-transform group-hover:translate-x-0.5 group-hover:text-mist-300" />
+              </Link>
+              <span className="text-[11.5px] text-mist-600">
+                1.2M+ community-curated pieces · the only source
+              </span>
             </div>
 
             {/* categories */}
@@ -183,7 +172,7 @@ export function Discover() {
                 to="/explore"
                 className="group flex items-center gap-1.5 text-[12px] text-mist-400 transition-colors hover:text-mist-100"
               >
-                Browse sources
+                Browse the archive
                 <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
               </Link>
             </div>
@@ -199,12 +188,18 @@ export function Discover() {
         >
           <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
             <div>
-              <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-mist-600">
+              <p className="flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-mist-600">
                 {query
                   ? "Search results"
                   : category
                     ? "Mood"
                     : "Curated stream"}
+                {isFetching && (
+                  <span className="flex items-center gap-1 normal-case tracking-normal text-mist-500">
+                    <Loader2 className="h-3 w-3 animate-spin" />
+                    {isPlaceholderData ? "Refining…" : "Updating…"}
+                  </span>
+                )}
               </p>
               <h2 className="mt-1.5 flex items-center gap-2 font-display text-[22px] font-semibold tracking-[-0.03em] text-mist-100">
                 {query ? `“${query}”` : category ? categoryLabel : "Trending now"}
@@ -255,3 +250,4 @@ export function Discover() {
     </>
   );
 }
+

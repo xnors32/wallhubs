@@ -363,7 +363,7 @@ export function Collections() {
     () => ({
       id: "favorites",
       name: "Favorites",
-      description: "Everything you hearted, across every source.",
+      description: "Everything you hearted from Wallhaven.",
       cover: favorites.slice(0, 3).map((item) => item.thumbnailUrl),
       items: favorites,
       createdAt: Date.now(),
@@ -447,9 +447,9 @@ export function Collections() {
               hint: "Across every shelf",
             },
             {
-              label: "Sources used",
-              value: `${new Set([...favorites, ...collections.flatMap((c) => c.items)].map((w) => w.providerId)).size || 0}`,
-              hint: "Of five available",
+              label: "Wallhaven pieces",
+              value: `${favorites.length + collections.reduce((s, c) => s + c.items.length, 0)}`,
+              hint: "Saved from the archive",
             },
             {
               label: "Ready to export",

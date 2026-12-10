@@ -1,6 +1,6 @@
-# Wallflow — Multi-Source Wallpaper Downloader
+# Wallflow — Wallhaven Wallpaper Downloader
 
-> A modern, immersive desktop application for discovering, previewing, organizing, and downloading wallpapers from multiple online sources.
+> A modern, immersive desktop application for discovering, previewing, organizing, and downloading wallpapers from Wallhaven.
 
 <p align="center">
   **Discover wallpapers. Download effortlessly.**
@@ -10,20 +10,20 @@
 
 ## 1. Project Overview
 
-**Wallflow** is a multi-source wallpaper discovery and downloader application designed for Windows 10/11.
+**Wallflow** is a Wallhaven-focused wallpaper discovery and downloader application designed for Windows 10/11.
 
-The application brings multiple wallpaper platforms into one unified desktop experience. Users can search, browse, preview, organize, and download wallpapers without manually opening websites or downloading images one by one.
+The application brings the Wallhaven archive into one unified desktop experience. Users can search, browse, preview, organize, and download wallpapers without manually opening the website or downloading images one by one.
 
 Unlike traditional desktop applications, Wallflow uses an immersive, gallery-first interface without a permanent sidebar.
 
 ### Main Objectives
 
-- Integrate multiple wallpaper providers into one application.
-- Provide unified search across supported sources.
+- Integrate the Wallhaven archive into one application.
+- Provide unified search across the archive.
 - Deliver a modern, immersive browsing experience.
 - Support individual and bulk wallpaper downloads.
 - Organize downloaded wallpapers locally.
-- Provide an extensible architecture for future providers.
+- Keep the provider layer extensible for future sources.
 - Remain lightweight and avoid unnecessary background services.
 
 ### Target Platform
@@ -47,27 +47,19 @@ Unlike traditional desktop applications, Wallflow uses an immersive, gallery-fir
 
 ---
 
-## 2. Supported Wallpaper Sources
+## 2. Supported Wallpaper Source
 
-Wallflow uses a provider-based integration system.
-
-Each source has its own implementation while sharing a common application interface.
+Wallflow ships with a single, first-class provider: **Wallhaven**.
 
 | Provider | Content | Integration |
 |---|---|---|
 | Wallhaven | Anime, photography, gaming, digital art | Official API |
-| Unsplash | Photography, landscapes, architecture | Official API |
-| Pexels | Photography, nature, backgrounds | Official API |
-| Pixabay | Photos, illustrations, digital art | Official API |
-| DeviantArt | Digital art, anime, illustrations | Developer API |
+
+The provider layer stays modular so additional sources can be added later without changing the UI contract.
 
 ### Provider Documentation
 
 - Wallhaven: https://wallhaven.cc/help/api
-- Unsplash: https://unsplash.com/developers
-- Pexels: https://www.pexels.com/api/
-- Pixabay: https://pixabay.com/api/docs/
-- DeviantArt: https://www.deviantart.com/developers/
 
 ### Provider Requirements
 
@@ -177,10 +169,6 @@ Wallflow follows a modular architecture that separates the user interface, appli
 │  │ Provider Layer                       │  │
 │  │                                      │  │
 │  │ Wallhaven                            │  │
-│  │ Unsplash                             │  │
-│  │ Pexels                               │  │
-│  │ Pixabay                              │  │
-│  │ DeviantArt                           │  │
 │  └──────────────────────────────────────┘  │
 │                                            │
 │  ┌──────────────────────────────────────┐  │
@@ -312,13 +300,13 @@ Example:
 
 ### 5.3 Global Search
 
-One search field for all enabled providers.
+One global search field for the Wallhaven archive. Reachable from any screen via the navbar or `Ctrl/Cmd + K`.
 
 Features:
 
-- Search across multiple providers.
-- Provider-specific search.
-- Search suggestions.
+- Search the Wallhaven archive.
+- Quick access to recent searches and trending terms.
+- Search suggestions from local favorites and collections.
 - Recent searches.
 - Search history.
 - Search filters.
@@ -328,11 +316,11 @@ Search options:
 
 | Filter | Description |
 |---|---|
-| Source | Select one or multiple providers |
+| Source | Wallhaven only |
 | Resolution | Minimum width and height |
 | Aspect Ratio | 16:9, 16:10, 21:9, 4:3, etc. |
 | Category | Anime, people, nature, etc. |
-| Purity | Provider-supported content classification |
+| Purity | Wallhaven content classification |
 | Sorting | Relevance, date, popularity |
 | Color | Dominant color where supported |
 
@@ -1402,7 +1390,7 @@ Suggested: MIT License, subject to third-party API terms and the licenses of inc
 
 ## Project Summary
 
-**Wallflow** is a lightweight, modular, multi-source wallpaper downloader built with Rust, Tauri 2, React, and TypeScript.
+**Wallflow** is a lightweight, modular, Wallhaven-focused wallpaper downloader built with Rust, Tauri 2, React, and TypeScript.
 
 Its primary focus is to provide a beautiful, immersive wallpaper discovery experience while making downloading and organizing wallpapers significantly easier.
 

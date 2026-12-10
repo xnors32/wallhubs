@@ -19,27 +19,19 @@ export function GlobalSearch({ onOpenFilters, className }: GlobalSearchProps) {
   const searchInput = useAppStore((state) => state.searchInput);
   const setSearchInput = useAppStore((state) => state.setSearchInput);
   const commitSearch = useAppStore((state) => state.commitSearch);
-  const focusRequest = useAppStore((state) => state.searchFocusRequest);
-  const providers = useAppStore((state) => state.providers);
   const history = useLibraryStore((state) => state.history);
   const recordSearch = useLibraryStore((state) => state.recordSearch);
 
   useEffect(() => {
-    if (focusRequest === 0) return;
-    inputRef.current?.focus();
-    inputRef.current?.select();
-  }, [focusRequest]);
-
-  useEffect(() => {
     const timer = window.setTimeout(() => {
       commitSearch(searchInput);
-    }, 480);
+    }, 320);
     return () => window.clearTimeout(timer);
   }, [searchInput, commitSearch]);
 
   const submit = (value: string) => {
     commitSearch(value);
-    recordSearch(value, providers);
+    recordSearch(value, ["wallhaven"]);
     setFocused(false);
     inputRef.current?.blur();
     window.setTimeout(() => {
@@ -137,11 +129,7 @@ export function GlobalSearch({ onOpenFilters, className }: GlobalSearchProps) {
             >
               <Clock3 className="h-4 w-4 text-mist-600" strokeWidth={1.7} />
               <span className="flex-1 truncate">{entry.query}</span>
-              <span className="text-[11px] text-mist-600">
-                {entry.providers.length === 0
-                  ? "all sources"
-                  : `${entry.providers.length} source${entry.providers.length > 1 ? "s" : ""}`}
-              </span>
+              <span className="text-[11px] text-mist-600">Wallhaven</span>
             </button>
           ))}
         </div>

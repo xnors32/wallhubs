@@ -16,7 +16,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { MOCK_WALLPAPERS, PROVIDERS } from "@/lib/mock-data";
-import { cn, filenameFor, formatBytes, providerMeta } from "@/lib/utils";
+import { cn, filenameFor, formatBytes } from "@/lib/utils";
 import { useSettingsStore } from "@/stores/use-settings-store";
 import { useLibraryStore } from "@/stores/use-library-store";
 import { useDownloadStore } from "@/stores/use-download-store";
@@ -391,47 +391,34 @@ export function Settings() {
 
         <Section
           icon={Sparkles}
-          title="Providers"
-          description="Five sources, normalized into one gallery."
+          title="Provider"
+          description="Wallhaven is the single source behind every result."
         >
-          {PROVIDERS.map((provider) => {
-            const meta = providerMeta(provider.id);
-            return (
-              <div
-                key={provider.id}
-                className="flex items-center gap-3 px-5 py-3.5 sm:px-6"
-              >
-                <span
-                  className={cn(
-                    "h-8 w-8 shrink-0 rounded-full bg-gradient-to-br ring-1 ring-inset ring-white/20",
-                    provider.accent,
-                  )}
-                />
-                <div className="min-w-0 flex-1">
-                  <p className="text-[12.5px] font-medium text-mist-200">
-                    {provider.name}
-                  </p>
-                  <p className="truncate text-[10.5px] text-mist-600">
-                    {meta.tagline} · {provider.count} pieces
-                  </p>
-                </div>
-                <span className="flex items-center gap-1.5 rounded-full border border-mint/20 bg-mint/[0.07] px-2.5 py-1 text-[9.5px] font-medium uppercase tracking-[0.08em] text-mint">
-                  <Check className="h-3 w-3" />
-                  Connected
-                </span>
-              </div>
-            );
-          })}
+          <div className="flex items-center gap-3 px-5 py-3.5 sm:px-6">
+            <span className="h-8 w-8 shrink-0 rounded-full bg-gradient-to-br from-[#8b9cff] via-[#a78bfa] to-[#5eead4] ring-1 ring-inset ring-white/20" />
+            <div className="min-w-0 flex-1">
+              <p className="text-[12.5px] font-medium text-mist-200">
+                {PROVIDERS[0].name}
+              </p>
+              <p className="truncate text-[10.5px] text-mist-600">
+                {PROVIDERS[0].tagline} · {PROVIDERS[0].count} pieces · native API
+              </p>
+            </div>
+            <span className="flex items-center gap-1.5 rounded-full border border-mint/20 bg-mint/[0.07] px-2.5 py-1 text-[9.5px] font-medium uppercase tracking-[0.08em] text-mint">
+              <Check className="h-3 w-3" />
+              Connected
+            </span>
+          </div>
         </Section>
 
         <Section
           icon={KeyRound}
           title="Wallhaven"
-          description="Konfigurasi akses API Wallhaven, termasuk konten dewasa."
+          description="Wallhaven API access, including adult content."
         >
           <Row
             title="API Key"
-            description="Diperlukan untuk mengakses konten Sketchy dan NSFW. Dapatkan di wallhaven.cc/settings/account."
+            description="Required for Sketchy and NSFW results. Get one at wallhaven.cc/settings/account."
             stacked
           >
             <input
@@ -440,19 +427,19 @@ export function Settings() {
               onChange={(event) =>
                 updateSettings({ wallhavenApiKey: event.target.value })
               }
-              placeholder="Masukkan API key Wallhaven..."
+              placeholder="Paste your Wallhaven API key..."
               className={cn(inputClass, "font-mono text-[11.5px]")}
             />
             {settings.wallhavenApiKey.length > 0 && (
               <p className="mt-1.5 flex items-center gap-1.5 text-[10.5px] text-mint/80">
                 <Check className="h-3 w-3" />
-                API key tersimpan secara lokal
+                API key stored locally
               </p>
             )}
           </Row>
           <Row
-            title="Aktifkan konten NSFW"
-            description="Tampilkan wallpaper dewasa dari Wallhaven. Memerlukan API key yang valid dan usia 18+."
+            title="Enable NSFW content"
+            description="Show adult wallpapers from Wallhaven. Requires a valid API key and 18+ confirmation."
           >
             <div className="flex flex-col items-end gap-1.5">
               <Toggle
@@ -460,8 +447,8 @@ export function Settings() {
                 onChange={(wallhavenNsfw) => {
                   if (wallhavenNsfw && !settings.wallhavenApiKey) {
                     push({
-                      title: "API key diperlukan",
-                      description: "Masukkan API key Wallhaven untuk mengaktifkan konten NSFW.",
+                      title: "API key required",
+                      description: "Add a Wallhaven API key to enable NSFW content.",
                       tone: "error",
                     });
                     return;
@@ -470,7 +457,7 @@ export function Settings() {
                 }}
               />
               {settings.wallhavenNsfw && (
-                <span className="text-[10px] text-red-400/80">18+ · Aktif</span>
+                <span className="text-[10px] text-red-400/80">18+ · Enabled</span>
               )}
             </div>
           </Row>

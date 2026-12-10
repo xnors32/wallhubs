@@ -1,10 +1,11 @@
 import { useEffect } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { RotateCcw, X } from "lucide-react";
-import { CATEGORIES, PROVIDERS } from "@/lib/mock-data";
+import { Check, RotateCcw, X } from "lucide-react";
+import { CATEGORIES } from "@/lib/mock-data";
 import { cn } from "@/lib/utils";
 import type { Purity, SortKey } from "@/types";
 import { useAppStore } from "@/stores/use-app-store";
+import { useWallpaperSearch } from "@/hooks/use-wallpapers";
 import { Button } from "@/components/ui/button";
 
 const SORTS: Array<{ id: SortKey; label: string }> = [
@@ -74,13 +75,14 @@ export function GalleryFilters({
   const setAspect = useAppStore((state) => state.setAspect);
   const minWidth = useAppStore((state) => state.minWidth);
   const setMinWidth = useAppStore((state) => state.setMinWidth);
-  const providers = useAppStore((state) => state.providers);
-  const toggleProvider = useAppStore((state) => state.toggleProvider);
   const category = useAppStore((state) => state.category);
   const setCategory = useAppStore((state) => state.setCategory);
   const purity = useAppStore((state) => state.purity);
   const togglePurity = useAppStore((state) => state.togglePurity);
   const resetFilters = useAppStore((state) => state.resetFilters);
+
+  const { data, isFetching } = useWallpaperSearch();
+  const resultCount = data?.pages[0]?.total ?? 0;
 
   useEffect(() => {
     if (!open) return;
@@ -92,7 +94,6 @@ export function GalleryFilters({
   }, [open, onClose]);
 
   const activeCount =
-    providers.length +
     (aspect ? 1 : 0) +
     (minWidth ? 1 : 0) +
     (category ? 1 : 0) +
@@ -212,7 +213,8 @@ export function GalleryFilters({
               <section>
                 <SectionLabel>Purity</SectionLabel>
                 <p className="mb-3 text-[10.5px] leading-relaxed text-mist-600">
-                  Berlaku untuk Wallhaven. NSFW memerlukan API key yang valid di Settings.
+                  SFW by default. Sketchy and NSFW pull from Wallhaven and need a
+                  valid API key in Settings. Browser preview simulates purity.
                 </p>
                 <div className="space-y-1.5">
                   {PURITY_OPTIONS.map((option) => {
@@ -270,59 +272,20 @@ export function GalleryFilters({
                 </div>
               </section>
               <section>
-                <SectionLabel>Sources</SectionLabel>
-                <div className="space-y-1">
-                  {PROVIDERS.map((provider) => {
-                    const active = providers.includes(provider.id);
-                    return (
-                      <button
-                        key={provider.id}
-                        onClick={() => toggleProvider(provider.id)}
-                        className={cn(
-                          "flex w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition-all duration-200",
-                          active
-                            ? "border-white/15 bg-white/[0.07]"
-                            : "border-transparent hover:bg-white/[0.035]",
-                        )}
-                      >
-                        <span
-                          className={cn(
-                            "h-6 w-6 rounded-full bg-gradient-to-br ring-1 ring-inset ring-white/20",
-                            provider.accent,
-                          )}
-                        />
-                        <span className="flex-1">
-                          <span className="block text-[13px] font-medium text-mist-200">
-                            {provider.name}
-                          </span>
-                          <span className="block text-[10.5px] text-mist-600">
-                            {provider.count} wallpapers
-                          </span>
-                        </span>
-                        <span
-                          className={cn(
-                            "grid h-4 w-4 place-items-center rounded-[5px] border transition-colors",
-                            active
-                              ? "border-accent/60 bg-accent/80"
-                              : "border-white/15",
-                          )}
-                        >
-                          {active && (
-                            <svg viewBox="0 0 12 12" className="h-2.5 w-2.5">
-                              <path
-                                d="M2.5 6.2 5 8.7l4.5-5"
-                                fill="none"
-                                stroke="#0a0a0f"
-                                strokeWidth="1.8"
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                              />
-                            </svg>
-                          )}
-                        </span>
-                      </button>
-                    );
-                  })}
+                <SectionLabel>Source</SectionLabel>
+                <div className="flex items-center gap-3 rounded-xl border border-white/[0.09] bg-white/[0.045] px-3 py-2.5">
+                  <span className="h-6 w-6 rounded-full bg-gradient-to-br from-[#8b9cff] via-[#a78bfa] to-[#5eead4] ring-1 ring-inset ring-white/20" />
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[13px] font-medium text-mist-200">
+                      Wallhaven
+                    </p>
+                    <p className="text-[10.5px] text-mist-600">
+                      1.2M+ pieces · the only source
+                    </p>
+                  </div>
+                  <span className="grid h-4 w-4 place-items-center rounded-[5px] border border-accent/60 bg-accent/80">
+                    <Check className="h-2.5 w-2.5 text-ink-950" strokeWidth={3} />
+                  </span>
                 </div>
               </section>
             </div>
@@ -337,7 +300,9 @@ export function GalleryFilters({
                 Reset
               </Button>
               <Button variant="primary" className="flex-[2]" onClick={onClose}>
-                Show results
+                {isFetching
+                  ? "Refining…"
+                  : `Show ${resultCount} result${resultCount === 1 ? "" : "s"}`}
               </Button>
             </div>
           </motion.aside>

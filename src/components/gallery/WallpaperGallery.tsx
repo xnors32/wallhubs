@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { useWallpaperSearch } from "@/hooks/use-wallpapers";
 import type { Wallpaper } from "@/types";
+import { cn } from "@/lib/utils";
 import { useAppStore } from "@/stores/use-app-store";
 import { useDownloadStore } from "@/stores/use-download-store";
 import { useLibraryStore } from "@/stores/use-library-store";
@@ -106,6 +107,7 @@ export function WallpaperGallery() {
     data,
     isLoading,
     isError,
+    isFetching,
     isFetchingNextPage,
     hasNextPage,
     fetchNextPage,
@@ -137,6 +139,7 @@ export function WallpaperGallery() {
 
   const wallpapers = data?.pages.flatMap((page) => page.items) ?? [];
   const total = data?.pages[0]?.total ?? 0;
+  const refining = isFetching && !isFetchingNextPage && wallpapers.length > 0;
 
   if (isLoading) return <GallerySkeleton />;
 
@@ -147,11 +150,11 @@ export function WallpaperGallery() {
           <SearchX className="h-6 w-6" />
         </div>
         <h3 className="mt-5 font-display text-lg font-medium">
-          The sources didn't answer
+          Wallhaven didn't answer
         </h3>
         <p className="mt-1.5 max-w-sm text-[13px] leading-relaxed text-mist-500">
-          One of the providers failed before returning results. Nothing else was
-          interrupted.
+          The archive request failed before returning results. Check your
+          connection or API key, then try again.
         </p>
         <Button className="mt-5" onClick={() => refetch()}>
           Try again
@@ -171,7 +174,7 @@ export function WallpaperGallery() {
           {query ? `Nothing for “${query}”` : "No wallpapers in this cut"}
         </h3>
         <p className="relative mt-1.5 max-w-sm text-[13px] leading-relaxed text-mist-500">
-          Try a different mood, widen the sources, or clear the filters.
+          Try a different mood, ratio or resolution — or clear the filters.
         </p>
         <div className="relative mt-5 flex items-center gap-2">
           <Button
@@ -192,7 +195,25 @@ export function WallpaperGallery() {
 
   return (
     <div>
-      <MasonryGrid wallpapers={wallpapers} />
+      {refining && (
+        <div className="mb-3 h-0.5 overflow-hidden rounded-full bg-white/[0.05]">
+          <motion.div
+            className="h-full w-1/3 rounded-full bg-accent/70"
+            animate={{ x: ["-120%", "420%"] }}
+            transition={{ duration: 1.1, repeat: Infinity, ease: "easeInOut" }}
+          />
+        </div>
+      )}
+
+      <div
+        aria-busy={refining}
+        className={cn(
+          "transition-opacity duration-300",
+          refining && "opacity-70",
+        )}
+      >
+        <MasonryGrid wallpapers={wallpapers} />
+      </div>
 
       <div ref={sentinelRef} className="flex h-16 items-center justify-center">
         {isFetchingNextPage && (

@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import {
   Compass,
@@ -7,7 +8,7 @@ import {
   Search,
   Settings2,
 } from "lucide-react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import { useAppStore } from "@/stores/use-app-store";
 import { useDownloadStore } from "@/stores/use-download-store";
@@ -31,21 +32,66 @@ function useActiveCount() {
 
 export function FloatingNavigation() {
   const location = useLocation();
-  const navigate = useNavigate();
-  const requestSearchFocus = useAppStore((state) => state.requestSearchFocus);
+  const openSearch = useAppStore((state) => state.openSearch);
+  const query = useAppStore((state) => state.query);
   const activeDownloads = useActiveCount();
+  const [hidden, setHidden] = useState(false);
+  const [elevated, setElevated] = useState(false);
+  // Programmatic scrolls (search results, page jumps) run downwards, which
+  // would slam the bar shut. Hold it open briefly after such actions.
+  const revealUntil = useRef(0);
 
-  const openSearch = () => {
-    if (location.pathname !== "/") navigate("/");
-    requestSearchFocus();
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  };
+  useEffect(() => {
+    let lastY = window.scrollY;
+    let frame = 0;
+
+    const onScroll = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const y = window.scrollY;
+        setElevated(y > 16);
+
+        const delta = y - lastY;
+        if (y < 96) {
+          setHidden(false);
+        } else if (delta > 7) {
+          if (Date.now() > revealUntil.current) setHidden(true);
+        } else if (delta < -7) {
+          setHidden(false);
+        }
+        lastY = y;
+      });
+    };
+
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", onScroll);
+    };
+  }, []);
+
+  useEffect(() => {
+    revealUntil.current = Date.now() + 1500;
+    setHidden(false);
+  }, [location.pathname, query]);
 
   return (
     <>
-      <header className="fixed inset-x-0 top-0 z-40">
+      <motion.header
+        initial={false}
+        animate={{ y: hidden ? -92 : 0 }}
+        transition={{ type: "spring", stiffness: 380, damping: 36 }}
+        className="fixed inset-x-0 top-0 z-40"
+        onMouseEnter={() => setHidden(false)}
+      >
         <div className="mx-auto mt-3.5 flex h-16 max-w-[1240px] items-center px-4 sm:mt-4 sm:px-6">
-          <div className="glass flex h-14 w-full items-center gap-1 rounded-[20px] px-2.5">
+          <div
+            className={cn(
+              "glass flex h-14 w-full items-center gap-1 rounded-[20px] px-2.5 transition-[background-color,border-color,box-shadow] duration-300",
+              elevated &&
+                "border-white/[0.12] bg-ink-900/80 shadow-[0_24px_60px_-28px_rgba(0,0,0,0.9)]",
+            )}
+          >
             <Logo className="pl-1" />
 
             <nav className="ml-2 hidden items-center gap-0.5 md:flex">
@@ -91,7 +137,7 @@ export function FloatingNavigation() {
                   "transition-all duration-200 hover:border-white/12 hover:bg-white/[0.06] hover:text-mist-200",
                   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50",
                 )}
-                aria-label="Search wallpapers"
+                aria-label="Open global search"
               >
                 <Search className="h-4 w-4" strokeWidth={1.8} />
                 <span className="hidden text-[12.5px] sm:block">Search</span>
@@ -115,7 +161,7 @@ export function FloatingNavigation() {
             </div>
           </div>
         </div>
-      </header>
+      </motion.header>
 
       {/* Mobile dock */}
       <nav className="fixed inset-x-0 bottom-4 z-40 px-4 md:hidden">

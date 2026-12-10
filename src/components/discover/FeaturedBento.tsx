@@ -32,7 +32,7 @@ function FeaturedCard({
         }}
       />
       <img
-        src={wallpaper.thumbnailUrl.replace("/760/", "/1200/")}
+        src={wallpaper.thumbnailUrl.replace("/640/", "/1200/")}
         alt={wallpaper.title}
         loading="lazy"
         className="absolute inset-0 h-full w-full object-cover transition-transform duration-[900ms] ease-out group-hover:scale-[1.045]"

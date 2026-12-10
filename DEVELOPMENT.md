@@ -23,24 +23,22 @@ The browser preview uses the bundled demo catalogue and simulated transfers so
 every screen stays explorable without network access to provider APIs. The
 native build talks to Wallhaven directly and writes real files to disk.
 
-## Providers
+## Provider
+
+Wallhaven is the only source in the shipping app.
 
 | Provider | Native integration |
 |---|---|
 | Wallhaven | Search, details, featured, downloads (no API key required for SFW) |
-| Unsplash / Pexels / Pixabay / DeviantArt | UI ready, requests currently fall back to the demo catalogue |
 
-Set `WALLHAVEN_API_KEY` in the environment before `pnpm tauri dev` to unlock
-NSFW-inclusive queries and higher rate limits. The Wallhaven key is optional for
-the default SFW feed.
-
-To add a provider, implement the same command surface in
-`src-tauri/src/lib.rs` and return the shared `Wallpaper` shape. The frontend
-already normalizes all providers into one gallery.
+Set `WALLHAVEN_API_KEY` in the environment before `pnpm tauri dev`, or paste a
+key in Settings, to unlock Sketchy/NSFW queries and higher rate limits. The key
+is optional for the default SFW feed. The provider layer stays modular so more
+sources can be added later without changing the UI contract.
 
 ## What is wired
 
-- Infinite masonry gallery, filters, sorting and provider/category chips.
+- Infinite masonry gallery with balanced columns, filters and smooth live sorting.
 - Immersive preview with metadata, tags, related wallpapers and collection menu.
 - Multi-select and bulk queueing from the gallery.
 - Download queue with concurrency limits, progress, retry, cancel and history.
@@ -48,7 +46,7 @@ already normalizes all providers into one gallery.
 - Favorites, collections, recently viewed and search history persisted locally.
 - Settings for theme (midnight / OLED / graphite), filename templates, download
   folder, concurrency, duplicate handling, cache and reduced motion.
-- Keyboard shortcuts: `Ctrl/Cmd + K` or `/` focuses search, `Esc` closes overlays.
+- Global search palette from any screen; `Ctrl/Cmd + K` or `/` opens it, `Esc` closes overlays.
 
 ## Layout
 
