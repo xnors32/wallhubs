@@ -15,6 +15,24 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Generate changelog
+        id: changelog
+        shell: bash
+        run: |
+          PREV=$(git describe --tags --abbrev=0 HEAD^ 2>/dev/null || echo "")
+          if [ -n "$PREV" ]; then
+            LOG=$(git log "$PREV..HEAD" --pretty="- %s" --no-merges)
+          else
+            LOG=$(git log --pretty="- %s" --no-merges)
+          fi
+          # Escape for GitHub Actions multiline output
+          EOF=$(openssl rand -hex 8)
+          echo "body<<$EOF" >> "$GITHUB_OUTPUT"
+          echo "$LOG" >> "$GITHUB_OUTPUT"
+          echo "$EOF" >> "$GITHUB_OUTPUT"
 
       - name: Setup Node
         uses: actions/setup-node@v4
@@ -44,8 +62,6 @@ jobs:
         with:
           tagName: ${{ github.ref_name }}
           releaseName: "Wallhubs ${{ github.ref_name }}"
-          releaseBody: |
-            ## What's new
-            See [CHANGELOG](https://github.com/${{ github.repository }}/commits/${{ github.ref_name }}) for full details.
+          releaseBody: ${{ steps.changelog.outputs.body }}
           releaseDraft: false
           prerelease: false
