@@ -23,12 +23,6 @@
     "tailwind-merge": "^2.5.5",
     "zustand": "^5.0.2"
   },
-  "pnpm": {
-    "allowBuilds": [
-      "esbuild",
-      "@tailwindcss/oxide"
-    ]
-  },
   "devDependencies": {
     "@tailwindcss/vite": "^4.0.0",
     "@tauri-apps/cli": "^2.1.0",

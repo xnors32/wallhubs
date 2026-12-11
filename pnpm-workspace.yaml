@@ -1,0 +1,5 @@
+# pnpm 11+ reads build approvals from this file, not from package.json.
+# Without these entries `pnpm install` fails with ERR_PNPM_IGNORED_BUILDS.
+allowBuilds:
+  esbuild: true
+  "@tailwindcss/oxide": true
