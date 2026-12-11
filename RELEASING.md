@@ -155,9 +155,10 @@ pnpm tauri build
 
 ### Aset yang harus ada di release
 
-- `Wallflow_{versi}_x64-setup.exe` — installer NSIS (dipakai updater)
-- `Wallflow_{versi}_x64_en-US.msi`
-- `Wallflow_{versi}_x64-setup.exe.sig` (signature)
+- `Wallflow_{versi}_x64-setup.exe` — installer NSIS (entri `windows-x86_64-nsis`)
+- `Wallflow_{versi}_x64-setup.exe.sig` — signature NSIS
+- `Wallflow_{versi}_x64_en-US.msi` — installer MSI (entri `windows-x86_64-msi`)
+- `Wallflow_{versi}_x64_en-US.msi.sig` — signature MSI
 - `latest.json` — manifest updater
 
 Kalau `latest.json` atau file `.sig` tidak ada, tombol update akan gagal dengan
