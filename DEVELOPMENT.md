@@ -39,8 +39,10 @@ sources can be added later without changing the UI contract.
 ## What is wired
 
 - Infinite masonry gallery with balanced columns, filters and smooth live sorting.
+  The default Discover feed is a random shuffle with a "shuffle again" action, and
+  filter choices (mood, sort, aspect, resolution, purity) persist across restarts.
 - Immersive preview with metadata, tags, related wallpapers and collection menu.
-- Multi-select and bulk queueing from the gallery.
+- Multi-select and bulk queueing from the gallery, driven from the navbar.
 - Download queue with concurrency limits, progress, retry, cancel, pause/resume
   and history. Native builds stream into a `.part` file through Rust, so paused,
   cancelled and retried transfers are controlled for real; the browser preview
@@ -67,8 +69,9 @@ src/styles/globals.css  Design tokens, glass, grain, ambient and theme utilities
 
 ## Design notes
 
-The interface is gallery-first with a floating glass navigation bar and a mobile
-dock — no permanent sidebar. The visual language is midnight ink, aurora light,
-film grain, inner-highlight glass surfaces, editorial display type (Sora) and a
-restrained periwinkle/mint accent. Theme variants are applied through
-`html[data-theme]`.
+The interface is gallery-first with a full-width opaque top bar and a mobile
+dock — no permanent sidebar. The bar stays pinned while scrolling and carries
+Discover's Filters and Select controls. The visual language is midnight ink,
+aurora light, film grain, inner-highlight glass surfaces, editorial display type
+(Sora) and a restrained periwinkle/mint accent. Theme variants are applied
+through `html[data-theme]`.

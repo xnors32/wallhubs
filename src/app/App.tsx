@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { MotionConfig, motion } from "framer-motion";
 import { useLocation } from "react-router-dom";
 import { FloatingNavigation } from "@/components/navigation/FloatingNavigation";
+import { GalleryFilters } from "@/components/gallery/GalleryFilters";
 import { SearchOverlay } from "@/components/search/SearchOverlay";
 import { WallpaperPreview } from "@/components/preview/WallpaperPreview";
 import { DownloadPanel } from "@/components/downloads/DownloadPanel";
@@ -15,6 +16,8 @@ const EASE = [0.22, 1, 0.36, 1] as const;
 export function App() {
   const location = useLocation();
   const openSearch = useAppStore((state) => state.openSearch);
+  const filtersOpen = useAppStore((state) => state.filtersOpen);
+  const closeFilters = useAppStore((state) => state.closeFilters);
   const reduceMotion = useSettingsStore((state) => state.settings.reduceMotion);
   const theme = useSettingsStore((state) => state.settings.theme);
 
@@ -65,6 +68,7 @@ export function App() {
         </motion.div>
 
         {location.pathname !== "/downloads" && <DownloadPanel />}
+        <GalleryFilters open={filtersOpen} onClose={closeFilters} />
         <WallpaperPreview />
         <SearchOverlay />
         <Toaster />

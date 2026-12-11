@@ -6,6 +6,7 @@ import {
   Loader2,
   RotateCcw,
   SearchX,
+  Shuffle,
   X,
 } from "lucide-react";
 import { useWallpaperSearch } from "@/hooks/use-wallpapers";
@@ -118,7 +119,9 @@ export function WallpaperGallery() {
   const setSearchInput = useAppStore((state) => state.setSearchInput);
   const commitSearch = useAppStore((state) => state.commitSearch);
   const query = useAppStore((state) => state.query);
+  const sort = useAppStore((state) => state.sort);
   const sentinelRef = useRef<HTMLDivElement>(null);
+  const randomFeed = sort === "random" || (!query && sort === "relevance");
 
   useEffect(() => {
     const node = sentinelRef.current;
@@ -223,9 +226,19 @@ export function WallpaperGallery() {
           </span>
         )}
         {!hasNextPage && wallpapers.length > 0 && (
-          <span className="text-[11px] uppercase tracking-[0.18em] text-mist-600">
-            End of the wall · {total} pieces
-          </span>
+          randomFeed ? (
+            <button
+              onClick={() => refetch()}
+              className="flex items-center gap-1.5 text-[11px] uppercase tracking-[0.18em] text-mist-600 transition-colors hover:text-mist-300"
+            >
+              <Shuffle className="h-3 w-3" />
+              {wallpapers.length} shuffled picks · shuffle again
+            </button>
+          ) : (
+            <span className="text-[11px] uppercase tracking-[0.18em] text-mist-600">
+              End of the wall · {total} pieces
+            </span>
+          )
         )}
       </div>
 

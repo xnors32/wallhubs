@@ -226,7 +226,7 @@ Design references:
 
 ### 5.1 Main Navigation
 
-Use floating top navigation instead of a sidebar.
+Use a full-width top navigation bar instead of a sidebar.
 
 ```text
 ┌──────────────────────────────────────────────────────────┐
@@ -249,9 +249,9 @@ Navigation items:
 
 Navigation behavior:
 
-- Floating or translucent appearance.
+- Full-width bar pinned to the top with an opaque background, so the gallery scrolls underneath it.
+- Hosts the global **Filters** and **Select** controls while Discover is open.
 - Compact layout.
-- Hide or minimize when appropriate.
 - Smooth hover and active states.
 - Responsive behavior for different window sizes.
 
@@ -261,13 +261,14 @@ The main application screen.
 
 Components:
 
-- Floating navigation.
-- Global search.
+- Persistent top navigation.
 - Category chips.
 - Provider selector.
 - Featured wallpapers.
-- Trending section.
+- Random picks section (a fresh shuffle every visit).
 - Masonry wallpaper gallery.
+- Filters and Select controls live in the navbar.
+- Filter state is persisted and restored on the next launch.
 
 Example:
 
@@ -287,7 +288,7 @@ Example:
 │  │                     │ │                            │   │
 │  └─────────────────────┘ └────────────────────────────┘   │
 │                                                          │
-│  Trending wallpapers                                     │
+│  Random picks                                            │
 │                                                          │
 │  ┌──────────┐ ┌──────────┐ ┌──────────┐ ┌──────────┐     │
 │  │          │ │          │ │          │ │          │     │
@@ -1222,7 +1223,7 @@ Test at least:
 - [x] Configure React and TypeScript.
 - [x] Set up Tailwind CSS.
 - [x] Establish application design system.
-- [x] Implement floating navigation.
+- [x] Implement top navigation.
 - [x] Build basic gallery layout.
 - [ ] Configure SQLite. (current builds persist locally through the webview)
 - [x] Create normalized wallpaper models.
@@ -1329,7 +1330,7 @@ The first release should focus on making Wallhaven downloading genuinely conveni
 
 ### MVP Features
 
-1. Floating top navigation.
+1. Full-width top navigation.
 2. Immersive wallpaper gallery.
 3. Wallhaven API integration.
 4. Wallpaper search.

@@ -1,28 +1,14 @@
-import { useMemo, useState } from "react";
-import {
-  ArrowRight,
-  Check,
-  Loader2,
-  SlidersHorizontal,
-  Sparkles,
-  SquareCheck,
-} from "lucide-react";
+import { ArrowRight, Loader2, Sparkles } from "lucide-react";
 import { Link } from "react-router-dom";
-import { CATEGORIES, TRENDING_SEARCHES } from "@/lib/mock-data";
+import { CATEGORIES } from "@/lib/mock-data";
 import { cn } from "@/lib/utils";
 import { useWallpaperSearch } from "@/hooks/use-wallpapers";
 import { useAppStore } from "@/stores/use-app-store";
-import { useLibraryStore } from "@/stores/use-library-store";
 import { PageShell } from "@/components/layout/PageShell";
-import { GlobalSearch } from "@/components/search/GlobalSearch";
 import { FeaturedBento } from "@/components/discover/FeaturedBento";
 import { WallpaperGallery } from "@/components/gallery/WallpaperGallery";
-import { GalleryFilters } from "@/components/gallery/GalleryFilters";
-import { Button } from "@/components/ui/button";
 
 export function Discover() {
-  const [filtersOpen, setFiltersOpen] = useState(false);
-
   const query = useAppStore((state) => state.query);
   const category = useAppStore((state) => state.category);
   const setCategory = useAppStore((state) => state.setCategory);
@@ -30,13 +16,12 @@ export function Discover() {
   const minWidth = useAppStore((state) => state.minWidth);
   const sort = useAppStore((state) => state.sort);
   const purity = useAppStore((state) => state.purity);
-  const selectionMode = useAppStore((state) => state.selectionMode);
-  const toggleSelectionMode = useAppStore((state) => state.toggleSelectionMode);
-  const commitSearch = useAppStore((state) => state.commitSearch);
-  const recordSearch = useLibraryStore((state) => state.recordSearch);
 
   const { data, isFetching, isPlaceholderData } = useWallpaperSearch();
   const total = data?.pages[0]?.total ?? 0;
+
+  const browsingRandom =
+    !query && (sort === "relevance" || sort === "random");
 
   const purityFiltered = purity.length !== 1 || !purity.includes("sfw");
 
@@ -47,16 +32,6 @@ export function Discover() {
       minWidth ||
       sort !== "relevance" ||
       purityFiltered,
-  );
-
-  const activeFilters = useMemo(
-    () =>
-      (category ? 1 : 0) +
-      (aspect ? 1 : 0) +
-      (minWidth ? 1 : 0) +
-      (sort !== "relevance" ? 1 : 0) +
-      (purityFiltered ? 1 : 0),
-    [category, aspect, minWidth, sort, purityFiltered],
   );
 
   const categoryLabel =
@@ -87,32 +62,9 @@ export function Discover() {
             </h1>
 
             <p className="mt-5 max-w-xl text-[14px] leading-relaxed text-mist-400 sm:text-[15px]">
-              Search the entire Wallhaven archive in one quiet gallery. Preview
+              Browse the entire Wallhaven archive in one quiet gallery. Preview
               every piece in full resolution, then keep only what you love.
             </p>
-
-            <GlobalSearch
-              className="mt-8 max-w-2xl"
-              onOpenFilters={() => setFiltersOpen(true)}
-            />
-
-            <div className="mt-4 flex flex-wrap items-center gap-x-2.5 gap-y-2 text-[11.5px] text-mist-600">
-              <span className="uppercase tracking-[0.16em] text-[9.5px] font-semibold text-mist-600">
-                Try
-              </span>
-              {TRENDING_SEARCHES.slice(0, 5).map((term) => (
-                <button
-                  key={term}
-                  onClick={() => {
-                    commitSearch(term);
-                    recordSearch(term, ["wallhaven"]);
-                  }}
-                  className="rounded-full border border-white/[0.06] bg-white/[0.025] px-2.5 py-1 text-mist-400 transition-colors hover:border-white/15 hover:bg-white/[0.06] hover:text-mist-200"
-                >
-                  {term}
-                </button>
-              ))}
-            </div>
 
             {/* source badge */}
             <div className="mt-7 flex flex-wrap items-center gap-2">
@@ -193,7 +145,9 @@ export function Discover() {
                   ? "Search results"
                   : category
                     ? "Mood"
-                    : "Curated stream"}
+                    : browsingRandom
+                      ? "Shuffled stream"
+                      : "Curated stream"}
                 {isFetching && (
                   <span className="flex items-center gap-1 normal-case tracking-normal text-mist-500">
                     <Loader2 className="h-3 w-3 animate-spin" />
@@ -202,7 +156,13 @@ export function Discover() {
                 )}
               </p>
               <h2 className="mt-1.5 flex items-center gap-2 font-display text-[22px] font-semibold tracking-[-0.03em] text-mist-100">
-                {query ? `“${query}”` : category ? categoryLabel : "Trending now"}
+                {query
+                  ? `“${query}”`
+                  : category
+                    ? categoryLabel
+                    : browsingRandom
+                      ? "Random picks"
+                      : "Trending now"}
                 {isFiltering && (
                   <span className="rounded-full border border-white/[0.08] bg-white/[0.03] px-2 py-0.5 text-[10.5px] font-medium tracking-normal text-mist-400">
                     {total}
@@ -210,43 +170,11 @@ export function Discover() {
                 )}
               </h2>
             </div>
-
-            <div className="flex items-center gap-1.5">
-              <Button
-                size="sm"
-                variant={selectionMode ? "primary" : "secondary"}
-                className="h-9 rounded-xl"
-                onClick={toggleSelectionMode}
-              >
-                {selectionMode ? (
-                  <Check className="h-3.5 w-3.5" />
-                ) : (
-                  <SquareCheck className="h-3.5 w-3.5" />
-                )}
-                {selectionMode ? "Done" : "Select"}
-              </Button>
-              <Button
-                size="sm"
-                variant="secondary"
-                className="h-9 rounded-xl"
-                onClick={() => setFiltersOpen(true)}
-              >
-                <SlidersHorizontal className="h-3.5 w-3.5" />
-                Filters
-                {activeFilters > 0 && (
-                  <span className="ml-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-accent/25 px-1 text-[9.5px] font-semibold text-accent-strong">
-                    {activeFilters}
-                  </span>
-                )}
-              </Button>
-            </div>
           </div>
 
           <WallpaperGallery />
         </section>
       </PageShell>
-
-      <GalleryFilters open={filtersOpen} onClose={() => setFiltersOpen(false)} />
     </>
   );
 }

@@ -251,7 +251,12 @@ export function mockSearch(query: SearchQuery): SearchResponse {
   } else if (query.sort === "popular") {
     items = [...items].sort((a, b) => (hash(a.id) % 1000) - (hash(b.id) % 1000));
   } else if (query.sort === "random") {
-    items = [...items].sort((a, b) => hash(a.id + "r") - hash(b.id + "r"));
+    // Shuffle per request so the browser preview feels random too.
+    items = [...items];
+    for (let index = items.length - 1; index > 0; index -= 1) {
+      const swap = Math.floor(Math.random() * (index + 1));
+      [items[index], items[swap]] = [items[swap], items[index]];
+    }
   }
 
   const perPage = query.perPage > 0 ? query.perPage : 24;
