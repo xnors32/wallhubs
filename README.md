@@ -122,9 +122,9 @@ Provider capabilities must be explicitly declared. Not every provider supports i
 
 ### Development Tools
 
-- Rust toolchain
-- Node.js
-- pnpm
+- Rust toolchain (stable)
+- Node.js 20+
+- pnpm 12+
 - Tauri CLI
 - Git
 - Visual Studio C++ Build Tools (Windows)
@@ -1288,8 +1288,8 @@ Wallhaven is the only provider in the current release. This phase stays optional
 - [ ] Optimize gallery rendering.
 - [ ] Security review.
 - [ ] Integration tests.
-- [ ] Windows packaging.
-- [ ] Installer generation.
+- [x] Windows packaging.
+- [x] Installer generation.
 - [ ] Portable build evaluation.
 - [x] Release documentation and CI release workflow.
 
@@ -1308,6 +1308,9 @@ Supported packaging formats:
 | MSI | Windows installer |
 | NSIS EXE | Traditional installer |
 | Portable ZIP | Extract and run |
+
+Releases are built and published automatically on every push to `master` — see
+[RELEASING.md](RELEASING.md) for the full flow and how to rebuild a release.
 
 ### Installation Behavior
 
