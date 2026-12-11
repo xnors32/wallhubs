@@ -5,7 +5,7 @@ React 19 + TypeScript + Vite 6 + Tailwind CSS v4.
 
 ## Requirements
 
-- Node.js 20+ and pnpm 10+
+- Node.js 20+ and pnpm 12+ (dependency build approvals live in `pnpm-workspace.yaml`)
 - Rust 1.77+ with the MSVC toolchain on Windows
 - WebView2 runtime (preinstalled on Windows 10/11)
 

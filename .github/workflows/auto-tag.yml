@@ -7,6 +7,7 @@ on:
     # Don't re-trigger when this workflow itself pushes the version bump commit.
     paths-ignore:
       - ".github/workflows/**"
+      - "**/*.md"
 
 # Serialise runs so two quick pushes cannot race on the version bump commit.
 concurrency:
