@@ -1,6 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { open } from "@tauri-apps/plugin-dialog";
-import { invoke } from "@tauri-apps/api/core";
+import { check, type Update } from "@tauri-apps/plugin-updater";
+import { relaunch } from "@tauri-apps/plugin-process";
+import { getVersion } from "@tauri-apps/api/app";
 import {
   ArrowUpRight,
   Check,
@@ -131,33 +133,79 @@ export function Settings() {
     | { status: "idle" }
     | { status: "checking" }
     | { status: "up-to-date"; version: string }
-    | { status: "available"; version: string; url: string }
+    | { status: "available"; version: string; notes?: string }
+    | { status: "downloading"; version: string; progress: number }
     | { status: "error"; message: string };
 
   const [updateState, setUpdateState] = useState<UpdateState>({ status: "idle" });
+  const pendingUpdate = useRef<Update | null>(null);
 
   const checkUpdate = async () => {
+    if (!isTauriRuntime) {
+      push({
+        title: "Update hanya di aplikasi desktop",
+        description: "Buka Wallflow versi terpasang untuk memakai pembaruan otomatis.",
+      });
+      return;
+    }
+
     setUpdateState({ status: "checking" });
     try {
-      const info = await invoke<{
-        available: boolean;
-        currentVersion: string;
-        latestVersion: string;
-        releaseUrl: string;
-        releaseNotes: string;
-      }>("check_update");
-
-      if (info.available) {
-        setUpdateState({ status: "available", version: info.latestVersion, url: info.releaseUrl });
-        push({ title: `Update tersedia: v${info.latestVersion}`, description: "Buka halaman rilis untuk download.", tone: "success" });
+      const update = await check();
+      if (update) {
+        pendingUpdate.current = update;
+        setUpdateState({
+          status: "available",
+          version: update.version,
+          notes: update.body ?? undefined,
+        });
+        push({
+          title: `Update tersedia: v${update.version}`,
+          description: "Klik Update sekarang untuk memasang tanpa install ulang.",
+          tone: "success",
+        });
       } else {
-        setUpdateState({ status: "up-to-date", version: info.currentVersion });
-        push({ title: "Sudah versi terbaru", description: `v${info.currentVersion}` });
+        pendingUpdate.current = null;
+        const version = await getVersion();
+        setUpdateState({ status: "up-to-date", version });
+        push({ title: "Sudah versi terbaru", description: `v${version}` });
       }
     } catch (err) {
-      const message = String(err);
+      const message = err instanceof Error ? err.message : String(err);
       setUpdateState({ status: "error", message });
       push({ title: "Gagal cek update", description: message, tone: "error" });
+    }
+  };
+
+  const installUpdate = async () => {
+    const update = pendingUpdate.current;
+    if (!update) {
+      return;
+    }
+
+    let total = 0;
+    let downloaded = 0;
+    setUpdateState({ status: "downloading", version: update.version, progress: 0 });
+
+    try {
+      await update.downloadAndInstall((event) => {
+        if (event.event === "Started") {
+          total = event.data.contentLength ?? 0;
+        } else if (event.event === "Progress") {
+          downloaded += event.data.chunkLength;
+          const progress = total > 0 ? Math.min(100, Math.round((downloaded / total) * 100)) : 0;
+          setUpdateState({ status: "downloading", version: update.version, progress });
+        } else if (event.event === "Finished") {
+          setUpdateState({ status: "downloading", version: update.version, progress: 100 });
+        }
+      });
+
+      push({ title: "Update terpasang", description: "Wallflow akan restart sebentar." });
+      await relaunch();
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      setUpdateState({ status: "error", message });
+      push({ title: "Gagal memasang update", description: message, tone: "error" });
     }
   };
 
@@ -599,12 +647,12 @@ export function Settings() {
 
           <Row
             title="Cek pembaruan"
-            description="Periksa rilis terbaru di GitHub."
+            description="Periksa dan pasang versi terbaru tanpa install ulang."
           >
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center justify-end gap-2">
               {updateState.status === "available" && (
                 <a
-                  href={updateState.url}
+                  href={`https://github.com/xnors32/wallhubs/releases/tag/v${updateState.version}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="flex items-center gap-1.5 text-[11px] text-accent hover:underline"
@@ -619,15 +667,42 @@ export function Settings() {
                   Sudah terbaru
                 </span>
               )}
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={checkUpdate}
-                disabled={updateState.status === "checking"}
-              >
-                <RefreshCw className={cn("h-3.5 w-3.5", updateState.status === "checking" && "animate-spin")} />
-                {updateState.status === "checking" ? "Memeriksa…" : "Cek update"}
-              </Button>
+              {updateState.status === "downloading" && (
+                <span className="text-[11px] text-mist-400">
+                  Mengunduh… {updateState.progress}%
+                </span>
+              )}
+              {updateState.status === "error" && (
+                <span
+                  className="max-w-[220px] truncate text-[11px] text-rose/80"
+                  title={updateState.message}
+                >
+                  {updateState.message}
+                </span>
+              )}
+              {updateState.status === "available" ? (
+                <Button variant="primary" size="sm" onClick={installUpdate}>
+                  <Download className="h-3.5 w-3.5" />
+                  Update sekarang
+                </Button>
+              ) : (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={checkUpdate}
+                  disabled={
+                    updateState.status === "checking" || updateState.status === "downloading"
+                  }
+                >
+                  <RefreshCw
+                    className={cn(
+                      "h-3.5 w-3.5",
+                      updateState.status === "checking" && "animate-spin",
+                    )}
+                  />
+                  {updateState.status === "checking" ? "Memeriksa…" : "Cek update"}
+                </Button>
+              )}
             </div>
           </Row>
 

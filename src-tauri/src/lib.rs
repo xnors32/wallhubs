@@ -826,6 +826,8 @@ fn open_download_directory(path: String) -> Result<(), String> {
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_process::init())
         .manage(DownloadRegistry::default())
         .invoke_handler(tauri::generate_handler![
             search_wallpapers,

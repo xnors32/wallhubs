@@ -49,6 +49,8 @@ sources can be added later without changing the UI contract.
 - Settings for theme (midnight / OLED / graphite), filename templates, download
   folder, concurrency, duplicate handling, cache and reduced motion.
 - Global search palette from any screen; `Ctrl/Cmd + K` or `/` opens it, `Esc` closes overlays.
+- In-app updates through `tauri-plugin-updater`: Settings → **Cek update** verifies
+  and installs a signed release, then restarts. See [RELEASING.md](RELEASING.md).
 
 ## Layout
 

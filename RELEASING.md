@@ -31,8 +31,9 @@ git push origin master
 │  2. Generate changelog dari commit               │
 │     sejak tag sebelumnya                         │
 │  3. Install Node + pnpm + Rust                   │
-│  4. tauri-action → build .msi + .exe             │
-│  5. Publish GitHub Release + aset installer      │
+│  4. tauri-action: build .msi/.exe, sign update,  │
+│     buat latest.json                             │
+│  5. Publish Release + installer + .sig + json    │
 └──────────────────────────────────────────────────┘
 ```
 
@@ -110,11 +111,54 @@ langkah di atas.
 
 ---
 
-## Fitur update checker di app
+## Update otomatis di app
 
-App yang sudah terinstall memanggil GitHub API setiap kali user klik **Cek
-update** di Settings. Kalau versi di release terbaru lebih tinggi dari versi
-binary yang berjalan, notifikasi update muncul dengan link ke halaman release.
+Sejak v0.2.4, tombol **Cek update** di Settings memakai `tauri-plugin-updater`.
+Kalau ada versi baru, muncul tombol **Update sekarang** yang mengunduh paket
+update bertanda tangan, memasangnya, lalu me-restart app. User tidak perlu
+mengunduh installer atau menjalankan wizard install ulang.
+
+Alurnya:
+
+1. App memanggil endpoint updater:
+   `https://github.com/xnors32/wallhubs/releases/latest/download/latest.json`
+2. File `latest.json` (dibuat otomatis oleh `tauri-action`) berisi versi terbaru
+   beserta URL dan signature paket update.
+3. App memverifikasi signature dengan public key di `tauri.conf.json`, mengunduh
+   paket, memasangnya, lalu restart.
+
+Karena endpoint diakses tanpa login, **repo dan release harus tetap public**.
+Kalau repo di-private-kan lagi, update otomatis akan berhenti bekerja.
+
+### Signing key
+
+Update hanya bisa dipasang kalau signature-nya cocok dengan public key di
+`src-tauri/tauri.conf.json` → `plugins.updater.pubkey`.
+
+- Private key disimpan sebagai secret GitHub:
+  `TAURI_SIGNING_PRIVATE_KEY` dan `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`.
+- Salinan lokal ada di `%USERPROFILE%\.tauri\wallflow.key` (jangan di-commit).
+- Kalau private key atau password hilang, update untuk instalasi lama tidak bisa
+  ditandatangani lagi — user harus install manual sekali.
+
+Build lokal yang menghasilkan updater artifact juga butuh env var tersebut:
+
+```powershell
+$env:TAURI_SIGNING_PRIVATE_KEY = Get-Content -Raw "$env:USERPROFILE\.tauri\wallflow.key"
+$env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD = Get-Content -Raw "$env:USERPROFILE\.tauri\wallflow.key.password"
+pnpm tauri build
+```
+
+### Aset yang harus ada di release
+
+- `Wallflow_{versi}_x64-setup.exe` — installer NSIS (dipakai updater)
+- `Wallflow_{versi}_x64_en-US.msi`
+- `Wallflow_{versi}_x64-setup.exe.sig` (signature)
+- `latest.json` — manifest updater
+
+Kalau `latest.json` atau file `.sig` tidak ada, tombol update akan gagal dengan
+error signature/manifest. Cek aset release sebelum mengumumkan versi baru.
 
 Versi yang tertanam di binary ditentukan oleh `src-tauri/tauri.conf.json` saat
 build.
+
