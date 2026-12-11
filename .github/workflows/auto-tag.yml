@@ -8,12 +8,19 @@ on:
     paths-ignore:
       - ".github/workflows/**"
 
+# Serialise runs so two quick pushes cannot race on the version bump commit.
+concurrency:
+  group: auto-tag-master
+  cancel-in-progress: false
+
 jobs:
   tag:
     name: Bump version and tag
     runs-on: ubuntu-latest
     permissions:
       contents: write
+    outputs:
+      version: ${{ steps.final.outputs.version }}
 
     steps:
       - name: Checkout
@@ -59,10 +66,17 @@ jobs:
           jq --arg v "$NEW" '.version = $v' src-tauri/tauri.conf.json > tmp.json
           mv tmp.json src-tauri/tauri.conf.json
 
-          # Cargo.toml — replace the version = "…" line in [package]
+          # package.json
+          jq --arg v "$NEW" '.version = $v' package.json > tmp.json
+          mv tmp.json package.json
+
+          # Cargo.toml — replace the first version = "..." line in [package]
           sed -i "0,/^version = \"[^\"]*\"/s//version = \"$NEW\"/" src-tauri/Cargo.toml
 
-          git add src-tauri/tauri.conf.json src-tauri/Cargo.toml
+          # Cargo.lock — keep the wallflow package entry in sync
+          sed -i '/^name = "wallflow"$/{n;s/^version = ".*"/version = "'"$NEW"'"/;}' src-tauri/Cargo.lock
+
+          git add src-tauri/tauri.conf.json src-tauri/Cargo.toml src-tauri/Cargo.lock package.json
           git commit -m "chore: bump version to $NEW [skip ci]"
           git push origin master
 
@@ -80,3 +94,14 @@ jobs:
           TAG="v${{ steps.final.outputs.version }}"
           git tag "$TAG"
           git push origin "$TAG"
+
+  # Tags pushed with GITHUB_TOKEN do not trigger the Release workflow's tag
+  # event, so the release build is called directly from this run instead.
+  release:
+    name: Build and publish release
+    needs: tag
+    permissions:
+      contents: write
+    uses: ./.github/workflows/release.yml
+    with:
+      tag: v${{ needs.tag.outputs.version }}
