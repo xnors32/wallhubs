@@ -130,6 +130,10 @@ Alurnya:
 Karena endpoint diakses tanpa login, **repo dan release harus tetap public**.
 Kalau repo di-private-kan lagi, update otomatis akan berhenti bekerja.
 
+Instalasi yang lebih lama dari v0.2.4 belum punya plugin ini, jadi user perlu
+install v0.2.4 secara manual satu kali. Setelah itu semua pembaruan berikutnya
+cukup lewat tombol **Update sekarang**.
+
 ### Signing key
 
 Update hanya bisa dipasang kalau signature-nya cocok dengan public key di
