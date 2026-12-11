@@ -104,5 +104,8 @@ jobs:
     permissions:
       contents: write
     uses: ./.github/workflows/release.yml
+    # `workflow_call` does not receive repository secrets automatically. Without
+    # this, the updater key arrives empty and tauri-action fails to sign.
+    secrets: inherit
     with:
       tag: v${{ needs.tag.outputs.version }}
