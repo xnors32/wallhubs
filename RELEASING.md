@@ -42,6 +42,11 @@ Karena itu `auto-tag.yml` memanggil `release.yml` langsung sebagai reusable
 workflow (`workflow_call`) dalam run yang sama. `release.yml` tetap bisa dipicu
 oleh push tag manual atau lewat `workflow_dispatch`.
 
+Reusable workflow **tidak otomatis menerima secrets** dari pemanggilnya. Job
+`release` di `auto-tag.yml` memakai `secrets: inherit`; kalau baris itu hilang,
+`TAURI_SIGNING_PRIVATE_KEY` sampai di runner dalam keadaan kosong dan build
+gagal di tahap signing (`Missing comment in secret key`).
+
 ---
 
 ## Bump versi manual
