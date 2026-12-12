@@ -1,6 +1,6 @@
 [package]
 name = "wallflow"
-version = "0.2.5"
+version = "0.2.6"
 description = "Wallflow — a Wallhaven wallpaper downloader"
 authors = ["Wallflow"]
 edition = "2021"
