@@ -15,7 +15,6 @@ export function Discover() {
   const aspect = useAppStore((state) => state.aspect);
   const minWidth = useAppStore((state) => state.minWidth);
   const sort = useAppStore((state) => state.sort);
-  const purity = useAppStore((state) => state.purity);
 
   const { data, isFetching, isPlaceholderData } = useWallpaperSearch();
   const total = data?.pages[0]?.total ?? 0;
@@ -23,15 +22,12 @@ export function Discover() {
   const browsingRandom =
     !query && (sort === "relevance" || sort === "random");
 
-  const purityFiltered = purity.length !== 1 || !purity.includes("sfw");
-
   const isFiltering = Boolean(
     query ||
       category ||
       aspect ||
       minWidth ||
-      sort !== "relevance" ||
-      purityFiltered,
+      sort !== "relevance",
   );
 
   const categoryLabel =

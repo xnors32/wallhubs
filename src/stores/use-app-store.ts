@@ -1,13 +1,12 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import type { Purity, SortKey, Wallpaper } from "@/types";
+import type { SortKey, Wallpaper } from "@/types";
 
 const filterDefaults = {
   category: null as string | null,
   sort: "relevance" as SortKey,
   aspect: null as string | null,
   minWidth: null as number | null,
-  purity: ["sfw"] as Purity[],
 };
 
 interface AppState {
@@ -17,7 +16,6 @@ interface AppState {
   sort: SortKey;
   aspect: string | null;
   minWidth: number | null;
-  purity: Purity[];
 
   preview: Wallpaper | null;
   selectionMode: boolean;
@@ -35,7 +33,6 @@ interface AppState {
   setSort: (sort: SortKey) => void;
   setAspect: (aspect: string | null) => void;
   setMinWidth: (width: number | null) => void;
-  togglePurity: (purity: Purity) => void;
   resetFilters: () => void;
 
   openPreview: (wallpaper: Wallpaper) => void;
@@ -48,7 +45,7 @@ interface AppState {
 
 export const useAppStore = create<AppState>()(
   persist(
-    (set, get) => ({
+    (set) => ({
       searchInput: "",
       query: "",
       ...filterDefaults,
@@ -71,14 +68,6 @@ export const useAppStore = create<AppState>()(
       setSort: (sort) => set({ sort }),
       setAspect: (aspect) => set({ aspect }),
       setMinWidth: (minWidth) => set({ minWidth }),
-      togglePurity: (purity) => {
-        const current = get().purity;
-        const next = current.includes(purity)
-          ? current.filter((p) => p !== purity)
-          : [...current, purity];
-        // Keep at least one option active.
-        set({ purity: next.length > 0 ? next : current });
-      },
       resetFilters: () => set({ ...filterDefaults }),
 
       openPreview: (wallpaper) => set({ preview: wallpaper }),
@@ -113,18 +102,14 @@ export const useAppStore = create<AppState>()(
         sort: state.sort,
         aspect: state.aspect,
         minWidth: state.minWidth,
-        purity: state.purity,
       }),
       merge: (persisted, current) => {
-        const saved = (persisted ?? {}) as Partial<AppState>;
-        return {
-          ...current,
-          ...saved,
-          purity:
-            Array.isArray(saved.purity) && saved.purity.length > 0
-              ? saved.purity
-              : filterDefaults.purity,
+        const saved = { ...(persisted ?? {}) } as Partial<AppState> & {
+          purity?: unknown;
         };
+        // Purity moved to Settings; drop the stale key from older snapshots.
+        delete saved.purity;
+        return { ...current, ...saved };
       },
     },
   ),

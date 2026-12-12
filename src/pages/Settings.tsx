@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { MOCK_WALLPAPERS, PROVIDERS } from "@/lib/mock-data";
 import { cn, filenameFor, formatBytes } from "@/lib/utils";
+import type { Purity } from "@/types";
 import { useSettingsStore } from "@/stores/use-settings-store";
 import { useLibraryStore } from "@/stores/use-library-store";
 import { useDownloadStore } from "@/stores/use-download-store";
@@ -121,6 +122,16 @@ function Toggle({
 const inputClass =
   "h-9 w-full rounded-lg border border-white/[0.09] bg-white/[0.04] px-3 text-[12.5px] text-mist-100 placeholder:text-mist-600 transition-colors focus:border-accent/40 focus:outline-none focus:ring-2 focus:ring-accent/15";
 
+const PURITY_OPTIONS: Array<{
+  id: Purity;
+  label: string;
+  dotClass: string;
+}> = [
+  { id: "sfw", label: "SFW", dotClass: "bg-mint" },
+  { id: "sketchy", label: "Sketchy", dotClass: "bg-amber-400" },
+  { id: "nsfw", label: "NSFW · 18+", dotClass: "bg-red-400" },
+];
+
 export function Settings() {
   const settings = useSettingsStore((state) => state.settings);
   const updateSettings = useSettingsStore((state) => state.updateSettings);
@@ -139,6 +150,26 @@ export function Settings() {
 
   const [updateState, setUpdateState] = useState<UpdateState>({ status: "idle" });
   const pendingUpdate = useRef<Update | null>(null);
+
+  const togglePurity = (purity: Purity) => {
+    const current = settings.purity;
+    if (current.includes(purity)) {
+      // Keep at least one classification enabled.
+      if (current.length > 1) {
+        updateSettings({ purity: current.filter((entry) => entry !== purity) });
+      }
+      return;
+    }
+    if (purity !== "sfw" && !settings.wallhavenApiKey.trim()) {
+      push({
+        title: "API key required",
+        description: "Add a Wallhaven API key to enable Sketchy or NSFW results.",
+        tone: "error",
+      });
+      return;
+    }
+    updateSettings({ purity: [...current, purity] });
+  };
 
   const checkUpdate = async () => {
     if (!isTauriRuntime) {
@@ -486,28 +517,49 @@ export function Settings() {
             )}
           </Row>
           <Row
-            title="Enable NSFW content"
-            description="Show adult wallpapers from Wallhaven. Requires a valid API key and 18+ confirmation."
+            title="Content purity"
+            description="Applied automatically to every browse session. Sketchy and NSFW need a valid API key."
+            stacked
           >
-            <div className="flex flex-col items-end gap-1.5">
-              <Toggle
-                checked={settings.wallhavenNsfw}
-                onChange={(wallhavenNsfw) => {
-                  if (wallhavenNsfw && !settings.wallhavenApiKey) {
-                    push({
-                      title: "API key required",
-                      description: "Add a Wallhaven API key to enable NSFW content.",
-                      tone: "error",
-                    });
-                    return;
-                  }
-                  updateSettings({ wallhavenNsfw });
-                }}
-              />
-              {settings.wallhavenNsfw && (
-                <span className="text-[10px] text-red-400/80">18+ · Enabled</span>
-              )}
+            <div className="flex flex-wrap gap-1.5">
+              {PURITY_OPTIONS.map((option) => {
+                const active = settings.purity.includes(option.id);
+                return (
+                  <button
+                    key={option.id}
+                    onClick={() => togglePurity(option.id)}
+                    aria-pressed={active}
+                    className={cn(
+                      "flex h-9 items-center gap-2 rounded-lg border px-3 text-[12px] font-medium transition-all duration-200",
+                      active
+                        ? "border-white/20 bg-white/[0.1] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.1)]"
+                        : "border-white/[0.07] bg-white/[0.02] text-mist-400 hover:border-white/15 hover:text-mist-200",
+                    )}
+                  >
+                    <span
+                      className={cn(
+                        "h-2 w-2 rounded-full",
+                        option.dotClass,
+                        !active && "opacity-30",
+                      )}
+                    />
+                    {option.label}
+                  </button>
+                );
+              })}
             </div>
+            <p className="mt-2 text-[10.5px] leading-relaxed text-mist-600">
+              {settings.purity.includes("nsfw")
+                ? "18+ content is enabled for this profile. You can turn it off here at any time."
+                : "SFW is safe for work. Sketchy and NSFW pull from Wallhaven and require an API key."}
+            </p>
+            {!settings.wallhavenApiKey.trim() &&
+              settings.purity.some((entry) => entry !== "sfw") && (
+                <p className="mt-1.5 text-[10.5px] text-amber-400/90">
+                  Add an API key above, otherwise Sketchy and NSFW results will be
+                  rejected by Wallhaven.
+                </p>
+              )}
           </Row>
         </Section>
 

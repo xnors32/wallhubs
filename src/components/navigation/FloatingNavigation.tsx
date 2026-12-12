@@ -42,17 +42,14 @@ export function FloatingNavigation() {
   const aspect = useAppStore((state) => state.aspect);
   const minWidth = useAppStore((state) => state.minWidth);
   const sort = useAppStore((state) => state.sort);
-  const purity = useAppStore((state) => state.purity);
   const activeDownloads = useActiveCount();
 
   const onDiscover = location.pathname === "/";
-  const purityFiltered = purity.length !== 1 || !purity.includes("sfw");
   const activeFilters =
     (category ? 1 : 0) +
     (aspect ? 1 : 0) +
     (minWidth ? 1 : 0) +
-    (sort !== "relevance" ? 1 : 0) +
-    (purityFiltered ? 1 : 0);
+    (sort !== "relevance" ? 1 : 0);
 
   return (
     <>

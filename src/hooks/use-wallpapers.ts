@@ -17,9 +17,9 @@ export function useWallpaperSearch() {
       sort: state.sort,
       aspect: state.aspect,
       minWidth: state.minWidth,
-      purity: state.purity,
     })),
   );
+  const purity = useSettingsStore((state) => state.settings.purity);
   const apiKey = useSettingsStore((state) => state.settings.wallhavenApiKey);
 
   // "Relevance" without a search term returns an empty Wallhaven page, so the
@@ -29,11 +29,12 @@ export function useWallpaperSearch() {
     browsing && filters.sort === "relevance" ? "random" : filters.sort;
 
   return useInfiniteQuery({
-    queryKey: ["wallpapers", { ...filters, sort }, apiKey],
+    queryKey: ["wallpapers", { ...filters, sort, purity }, apiKey],
     queryFn: ({ pageParam }) =>
       searchWallpapers({
         ...filters,
         sort,
+        purity,
         providers: ["wallhaven"],
         apiKey: apiKey || undefined,
         page: pageParam,

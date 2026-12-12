@@ -98,7 +98,7 @@ export interface AppSettings {
   reduceMotion: boolean;
   confirmBeforeDownload: boolean;
   wallhavenApiKey: string;
-  wallhavenNsfw: boolean;
+  purity: Purity[];
 }
 
 export interface HistoryEntry {

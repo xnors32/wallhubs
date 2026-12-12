@@ -321,7 +321,7 @@ Search options:
 | Resolution | Minimum width and height |
 | Aspect Ratio | 16:9, 16:10, 21:9, 4:3, etc. |
 | Category | Anime, people, nature, etc. |
-| Purity | Wallhaven content classification |
+| Purity | SFW, Sketchy or NSFW — set once in Settings |
 | Sorting | Relevance, date, popularity |
 | Color | Dominant color where supported |
 
@@ -452,6 +452,7 @@ Sections:
 **Providers**
 - Enable or disable sources.
 - API configuration.
+- Content purity (SFW, Sketchy, NSFW) — configured once and applied to every search.
 - Authentication status.
 - Provider-specific settings.
 
