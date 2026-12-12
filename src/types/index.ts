@@ -39,6 +39,8 @@ export interface SearchQuery {
   aspect?: string | null;
   minWidth?: number | null;
   purity?: Purity[];
+  /** Stable ordering seed for random sorting, so pages do not repeat. */
+  seed?: string;
   apiKey?: string;
   page: number;
   perPage: number;

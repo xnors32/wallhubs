@@ -24,6 +24,9 @@ struct SearchQuery {
     min_width: Option<u32>,
     #[serde(default)]
     purity: Option<Vec<String>>,
+    /// Stable random ordering seed (Wallhaven only supports it with
+    /// `sorting=random`). Keeps paginated random results duplicate-free.
+    seed: Option<String>,
     api_key: Option<String>,
     page: Option<u32>,
     // Wallhaven always returns 24 results per page; per_page is accepted from
@@ -258,6 +261,17 @@ async fn search_impl(query: &SearchQuery) -> Result<SearchResponse, String> {
         request = request.query(&[("topRange", "1M".to_string())]);
     }
 
+    if sorting == "random" {
+        if let Some(seed) = query
+            .seed
+            .as_deref()
+            .map(str::trim)
+            .filter(|seed| !seed.is_empty())
+        {
+            request = request.query(&[("seed", seed.to_string())]);
+        }
+    }
+
     let mut terms: Vec<String> = Vec::new();
     if let Some(term) = query
         .query
@@ -331,6 +345,7 @@ async fn get_featured_wallpapers() -> Result<Vec<Wallpaper>, String> {
         aspect: None,
         min_width: Some(1920),
         purity: Some(vec!["sfw".to_string()]),
+        seed: None,
         api_key: None,
         page: Some(1),
         per_page: None,

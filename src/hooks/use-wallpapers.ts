@@ -9,6 +9,22 @@ import { useAppStore } from "@/stores/use-app-store";
 import { useSettingsStore } from "@/stores/use-settings-store";
 import type { SortKey } from "@/types";
 
+/**
+ * Wallhaven's random sort reshuffles on every page unless it receives a seed.
+ * One seed per app session keeps infinite scrolling stable (no repeats) while
+ * still giving a fresh shuffle on the next launch.
+ */
+const RANDOM_SEED = (() => {
+  if (typeof crypto !== "undefined" && "getRandomValues" in crypto) {
+    const bytes = new Uint8Array(8);
+    crypto.getRandomValues(bytes);
+    return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join(
+      "",
+    );
+  }
+  return Math.random().toString(36).slice(2, 14);
+})();
+
 export function useWallpaperSearch() {
   const filters = useAppStore(
     useShallow((state) => ({
@@ -27,24 +43,24 @@ export function useWallpaperSearch() {
   const browsing = filters.query.trim().length === 0;
   const sort: SortKey =
     browsing && filters.sort === "relevance" ? "random" : filters.sort;
+  const seed = sort === "random" ? RANDOM_SEED : undefined;
 
   return useInfiniteQuery({
-    queryKey: ["wallpapers", { ...filters, sort, purity }, apiKey],
+    queryKey: ["wallpapers", { ...filters, sort, purity, seed }, apiKey],
     queryFn: ({ pageParam }) =>
       searchWallpapers({
         ...filters,
         sort,
         purity,
+        seed,
         providers: ["wallhaven"],
         apiKey: apiKey || undefined,
         page: pageParam,
         perPage: 24,
       }),
     initialPageParam: 1,
-    // Wallhaven's random sorting returns a new shuffle for every page, which
-    // would repeat wallpapers while scrolling. Keep the feed to one batch.
     getNextPageParam: (lastPage) =>
-      sort === "random" || !lastPage.hasMore ? undefined : lastPage.page + 1,
+      lastPage.hasMore ? lastPage.page + 1 : undefined,
     // Keep the current grid on screen while the next filter set loads, so
     // refining feels like a transition instead of a blank flash.
     placeholderData: keepPreviousData,

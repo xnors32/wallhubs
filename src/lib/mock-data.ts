@@ -251,12 +251,11 @@ export function mockSearch(query: SearchQuery): SearchResponse {
   } else if (query.sort === "popular") {
     items = [...items].sort((a, b) => (hash(a.id) % 1000) - (hash(b.id) % 1000));
   } else if (query.sort === "random") {
-    // Shuffle per request so the browser preview feels random too.
-    items = [...items];
-    for (let index = items.length - 1; index > 0; index -= 1) {
-      const swap = Math.floor(Math.random() * (index + 1));
-      [items[index], items[swap]] = [items[swap], items[index]];
-    }
+    // Seeded ordering keeps page 2+ consistent with page 1 (no repeats).
+    const seed = query.seed ?? "wallflow";
+    items = [...items].sort(
+      (a, b) => hash(seed + a.id) - hash(seed + b.id),
+    );
   }
 
   const perPage = query.perPage > 0 ? query.perPage : 24;

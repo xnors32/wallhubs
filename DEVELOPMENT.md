@@ -39,10 +39,10 @@ sources can be added later without changing the UI contract.
 ## What is wired
 
 - Infinite masonry gallery with balanced columns, filters and smooth live sorting.
-  The default Discover feed is a random shuffle with a "shuffle again" action, and
-  filter choices (mood, sort, aspect, resolution) persist across restarts. Content
-  purity (SFW/Sketchy/NSFW) is configured once in Settings and applied to every
-  query, so browsing never needs it re-enabled.
+  The default Discover feed is a seeded random shuffle that keeps loading as you
+  scroll, and filter choices (mood, sort, aspect, resolution) persist across
+  restarts. Content purity (SFW/Sketchy/NSFW) is configured once in Settings and
+  applied to every query, so browsing never needs it re-enabled.
 - Immersive preview with metadata, tags, related wallpapers and collection menu.
 - Multi-select and bulk queueing from the gallery, driven from the navbar.
 - Download queue with concurrency limits, progress, retry, cancel, pause/resume
