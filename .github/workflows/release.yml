@@ -58,7 +58,13 @@ jobs:
               | grep -vE '^(chore: bump version|Merge )' || true)
           fi
 
-          bullets() { printf '%s\n' "$LOG" | grep -E "$1" | sed 's/^/- /' || true; }
+          bullets() {
+            printf '%s\n' "$LOG" \
+              | grep -E "$1" \
+              | sed -E 's/^[a-zA-Z]+(\([^)]*\))?!?:[[:space:]]*//' \
+              | sed -E 's/^./\U&/' \
+              | sed 's/^/- /' || true
+          }
 
           FEATURES=$(bullets '^(feat|feature)(\(|:| )')
           FIXES=$(bullets '^fix(\(|:| )')
