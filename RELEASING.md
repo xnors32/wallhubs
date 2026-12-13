@@ -47,6 +47,12 @@ Reusable workflow **tidak otomatis menerima secrets** dari pemanggilnya. Job
 `TAURI_SIGNING_PRIVATE_KEY` sampai di runner dalam keadaan kosong dan build
 gagal di tahap signing (`Missing comment in secret key`).
 
+Judul dan catatan rilis dibuat otomatis dari pesan commit sejak tag sebelumnya
+(`feat` → Features, `fix` → Fixes, sisanya → Maintenance/Other). Langkah terakhir
+workflow juga me-refresh release yang sudah ada, jadi tidak perlu mengedit
+release secara manual di GitHub. Kalau build diulang untuk tag lama, judul dan
+catatan ikut diperbarui.
+
 ---
 
 ## Bump versi manual

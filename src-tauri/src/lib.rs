@@ -101,7 +101,9 @@ fn to_wallpaper(value: &Value) -> Option<Wallpaper> {
         .or_else(|| thumbs["original"].as_str())
         .unwrap_or(&original)
         .to_string();
-    let preview = thumbs["original"].as_str().unwrap_or(&original).to_string();
+    // Wallhaven's thumbnails are tiny (~430px), so the preview modal uses the
+    // original file (1080p+) while the grid keeps the cheap thumbnail.
+    let preview = thumbnail.clone();
 
     let colors = value["colors"]
         .as_array()
@@ -457,6 +459,67 @@ fn unique_target(directory: &Path, file_name: &str) -> PathBuf {
     candidate
 }
 
+fn is_image_file(path: &Path) -> bool {
+    path.extension()
+        .and_then(|value| value.to_str())
+        .map(|extension| {
+            matches!(
+                extension.to_ascii_lowercase().as_str(),
+                "jpg" | "jpeg" | "png" | "webp" | "bmp" | "gif" | "avif"
+            )
+        })
+        .unwrap_or(false)
+}
+
+/// Looks for a wallpaper that is already saved in the chosen download folder so
+/// clicking download again does not create a duplicate copy.
+#[tauri::command]
+fn find_downloaded_wallpaper(
+    download_dir: String,
+    file_name: String,
+    wallpaper_id: String,
+) -> Result<Option<String>, String> {
+    let directory = PathBuf::from(&download_dir);
+    if !directory.is_dir() {
+        return Ok(None);
+    }
+
+    // Exact template match first (also covers templates without {wallpaper_id}).
+    if !file_name.trim().is_empty() {
+        let exact = directory.join(sanitize_file_name(&file_name));
+        if exact.is_file() {
+            return Ok(Some(exact.to_string_lossy().to_string()));
+        }
+    }
+
+    // Then look for the provider id anywhere in the name, which catches files
+    // manually renamed with a " (1)" suffix or saved with an older template.
+    let needle = wallpaper_id.trim().to_ascii_lowercase();
+    if needle.len() < 4 {
+        return Ok(None);
+    }
+
+    let entries = std::fs::read_dir(&directory)
+        .map_err(|error| format!("Could not read download folder: {error}"))?;
+
+    for entry in entries.flatten() {
+        let path = entry.path();
+        if !path.is_file() || !is_image_file(&path) {
+            continue;
+        }
+        let name = path
+            .file_name()
+            .and_then(|value| value.to_str())
+            .unwrap_or_default()
+            .to_ascii_lowercase();
+        if name.contains(&needle) {
+            return Ok(Some(path.to_string_lossy().to_string()));
+        }
+    }
+
+    Ok(None)
+}
+
 // ── Download control ────────────────────────────────────────────────────────
 //
 // Every native transfer owns a small state cell so pause, resume and cancel can
@@ -562,7 +625,7 @@ async fn download_wallpaper(
         .map_err(|error| format!("Could not create download folder: {error}"))?;
 
     let safe_name = sanitize_file_name(&file_name);
-    let handling = duplicate_handling.unwrap_or_else(|| "rename".to_string());
+    let handling = duplicate_handling.unwrap_or_else(|| "skip".to_string());
 
     let target = match handling.as_str() {
         "skip" => {
@@ -849,6 +912,7 @@ pub fn run() {
             get_featured_wallpapers,
             get_wallpaper_details,
             get_available_providers,
+            find_downloaded_wallpaper,
             download_wallpaper,
             pause_download,
             resume_download,
@@ -905,6 +969,66 @@ mod tests {
             "wallhaven_abc123_3840x2160.jpg"
         );
         assert_eq!(sanitize_file_name(""), "wallpaper.jpg");
+    }
+
+    #[test]
+    fn preview_uses_the_full_original_file() {
+        let value = serde_json::json!({
+            "id": "9oe8yd",
+            "resolution": "3840x1634",
+            "path": "https://w.wallhaven.cc/full/9o/wallhaven-9oe8yd.jpg",
+            "thumbs": {
+                "large": "https://th.wallhaven.cc/lg/9o/9oe8yd.jpg",
+                "original": "https://th.wallhaven.cc/orig/9o/9oe8yd.jpg"
+            }
+        });
+
+        let wallpaper = to_wallpaper(&value).expect("wallpaper should parse");
+        // The modal renders original_url, which is the real 1080p+ image.
+        assert_eq!(
+            wallpaper.original_url,
+            "https://w.wallhaven.cc/full/9o/wallhaven-9oe8yd.jpg"
+        );
+        // Grid tiles and hover prefetch stay on the cheap thumbnail.
+        assert_eq!(
+            wallpaper.preview_url,
+            "https://th.wallhaven.cc/lg/9o/9oe8yd.jpg"
+        );
+        assert_eq!(
+            wallpaper.thumbnail_url,
+            "https://th.wallhaven.cc/lg/9o/9oe8yd.jpg"
+        );
+    }
+
+    #[test]
+    fn existing_downloads_are_found_in_the_folder() {
+        let unique = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let directory = std::env::temp_dir().join(format!("wallflow-lookup-{unique}"));
+        std::fs::create_dir_all(&directory).unwrap();
+
+        let saved = directory.join("wallhaven_9oe8yd_3840x1634 (1).jpg");
+        std::fs::write(&saved, b"wallpaper").unwrap();
+
+        let found = find_downloaded_wallpaper(
+            directory.to_string_lossy().to_string(),
+            "wallhaven_9oe8yd_3840x1634.jpg".to_string(),
+            "9oe8yd".to_string(),
+        )
+        .unwrap();
+        assert_eq!(found, Some(saved.to_string_lossy().to_string()));
+
+        let missing = find_downloaded_wallpaper(
+            directory.to_string_lossy().to_string(),
+            "wallhaven_zzzzzz_1920x1080.jpg".to_string(),
+            "zzzzzz".to_string(),
+        )
+        .unwrap();
+        assert!(missing.is_none());
+
+        std::fs::remove_dir_all(&directory).ok();
     }
 
     #[test]

@@ -368,7 +368,7 @@ Open a dedicated immersive preview overlay.
 
 Features:
 
-- Large wallpaper preview.
+- Large, high-resolution (1080p+) preview loaded from the original file.
 - Original resolution information.
 - Image dimensions.
 - File format.
@@ -495,6 +495,7 @@ Sections:
 - [ ] Image caching.
 - [x] Advanced search filters.
 - [x] Collections.
+- [x] Download folder duplicate check (filename + wallpaper id).
 - [ ] Duplicate detection by content hash.
 - [ ] Download resume after restart.
 - [x] Download retry.
@@ -845,7 +846,7 @@ wallhaven_abc123_3840x2160.jpg
 
 Support several methods:
 
-1. Existing filename detection.
+1. Existing filename and wallpaper-id detection inside the configured folder.
 2. File size comparison.
 3. Optional SHA-256 verification.
 4. Optional perceptual image hashing for visually similar images.

@@ -60,11 +60,23 @@ export function providerMeta(id: ProviderId) {
   return PROVIDERS.find((provider) => provider.id === id) ?? PROVIDERS[0];
 }
 
+/**
+ * Provider-local id used in filenames and folder lookups. Wallhaven ids are
+ * bare (`9oe8yd`) while bundled preview ids are namespaced
+ * (`wallhaven-wallflow-01`), so only strip a real provider prefix.
+ */
+export function wallpaperFileId(wallpaper: Wallpaper) {
+  const prefix = `${wallpaper.providerId}-`;
+  return wallpaper.id.startsWith(prefix)
+    ? wallpaper.id.slice(prefix.length)
+    : wallpaper.id;
+}
+
 export function filenameFor(wallpaper: Wallpaper, template: string) {
   const ext = wallpaper.fileType || "jpg";
   const name = template
     .replaceAll("{provider}", wallpaper.providerId)
-    .replaceAll("{wallpaper_id}", wallpaper.id.split("-").slice(1).join("-"))
+    .replaceAll("{wallpaper_id}", wallpaperFileId(wallpaper))
     .replaceAll("{title}", wallpaper.title.toLowerCase().replace(/[^a-z0-9]+/g, "-"))
     .replaceAll("{width}", String(wallpaper.width))
     .replaceAll("{height}", String(wallpaper.height))

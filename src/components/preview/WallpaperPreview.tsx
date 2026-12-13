@@ -142,12 +142,20 @@ export function WallpaperPreview() {
               />
               <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(120%_100%_at_50%_50%,transparent_40%,rgba(0,0,0,0.5)_100%)]" />
 
+              {!imageLoaded && (
+                <div
+                  aria-hidden
+                  className="pointer-events-none absolute inset-0 scale-110 bg-contain bg-center bg-no-repeat opacity-60 blur-2xl"
+                  style={{ backgroundImage: `url(${preview.thumbnailUrl})` }}
+                />
+              )}
+
               <motion.img
                 key={preview.id}
                 initial={{ opacity: 0, scale: 0.985 }}
                 animate={{ opacity: imageLoaded ? 1 : 0, scale: 1 }}
                 transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-                src={preview.previewUrl}
+                src={preview.originalUrl}
                 alt={preview.title}
                 onLoad={() => setImageLoaded(true)}
                 className="relative max-h-[46dvh] w-full object-contain lg:max-h-[94dvh]"

@@ -8,7 +8,7 @@ const defaults: AppSettings = {
   downloadDir: defaultDownloadDir(),
   filenameTemplate: "{provider}_{wallpaper_id}_{width}x{height}",
   maxConcurrent: 3,
-  duplicateHandling: "rename",
+  duplicateHandling: "skip",
   verifyChecksums: true,
   cacheSizeMb: 512,
   thumbnailMax: 800,

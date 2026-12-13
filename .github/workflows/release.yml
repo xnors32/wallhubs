@@ -48,16 +48,44 @@ jobs:
         id: changelog
         shell: bash
         run: |
+          TAG="${{ steps.release.outputs.tag }}"
           PREV=$(git describe --tags --abbrev=0 HEAD^ 2>/dev/null || echo "")
           if [ -n "$PREV" ]; then
-            LOG=$(git log "$PREV..HEAD" --pretty="- %s" --no-merges)
+            LOG=$(git log "$PREV..HEAD" --pretty="%s" --no-merges \
+              | grep -vE '^(chore: bump version|Merge )' || true)
           else
-            LOG=$(git log --pretty="- %s" --no-merges)
+            LOG=$(git log --pretty="%s" --no-merges \
+              | grep -vE '^(chore: bump version|Merge )' || true)
           fi
-          # Escape for GitHub Actions multiline output
+
+          bullets() { printf '%s\n' "$LOG" | grep -E "$1" | sed 's/^/- /' || true; }
+
+          FEATURES=$(bullets '^(feat|feature)(\(|:| )')
+          FIXES=$(bullets '^fix(\(|:| )')
+          MAINT=$(bullets '^(chore|docs|refactor|perf|test|build|ci)(\(|:| )')
+          OTHER=$(printf '%s\n' "$LOG" \
+            | grep -vE '^(feat|feature|fix|chore|docs|refactor|perf|test|build|ci)(\(|:| )' \
+            | sed 's/^/- /' || true)
+
+          {
+            echo "## What's changed in $TAG"
+            echo
+            if [ -n "$FEATURES" ]; then echo "### ✨ Features"; echo; echo "$FEATURES"; echo; fi
+            if [ -n "$FIXES" ]; then echo "### 🐛 Fixes"; echo; echo "$FIXES"; echo; fi
+            if [ -n "$MAINT" ]; then echo "### 🧰 Maintenance"; echo; echo "$MAINT"; echo; fi
+            if [ -n "$OTHER" ]; then echo "### 📦 Other changes"; echo; echo "$OTHER"; echo; fi
+            if [ -z "$FEATURES$FIXES$MAINT$OTHER" ]; then echo "- Maintenance release."; echo; fi
+            if [ -n "$PREV" ]; then
+              echo "**Full changelog:** https://github.com/xnors32/wallhubs/compare/$PREV...$TAG"
+            fi
+          } > release-notes.md
+
+          cat release-notes.md
+
+          # Escape for a GitHub Actions multiline output.
           EOF=$(openssl rand -hex 8)
           echo "body<<$EOF" >> "$GITHUB_OUTPUT"
-          echo "$LOG" >> "$GITHUB_OUTPUT"
+          cat release-notes.md >> "$GITHUB_OUTPUT"
           echo "$EOF" >> "$GITHUB_OUTPUT"
 
       - name: Setup Node
@@ -94,3 +122,16 @@ jobs:
           includeUpdaterJson: true
           releaseDraft: false
           prerelease: false
+
+      # tauri-action only fills the body when it creates the release. Editing
+      # afterwards keeps the title/notes from commits even when assets are
+      # re-uploaded to an existing release.
+      - name: Refresh release title and notes
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${{ steps.release.outputs.tag }}"
+          gh release edit "$TAG" \
+            --title "Wallflow $TAG" \
+            --notes-file release-notes.md

@@ -2,7 +2,7 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import { filenameFor } from "@/lib/utils";
+import { filenameFor, wallpaperFileId } from "@/lib/utils";
 import { isTauriRuntime } from "@/services/api";
 import { useSettingsStore } from "@/stores/use-settings-store";
 import { useToastStore } from "@/stores/use-toast-store";
@@ -20,6 +20,10 @@ interface DownloadState {
 }
 
 let ticker: number | null = null;
+
+// Wallpaper ids currently being checked against the download folder. Guards
+// against a double click enqueueing two copies while the scan is in flight.
+const pendingChecks = new Set<string>();
 
 function ensureTicker() {
   if (ticker !== null) return;
@@ -197,6 +201,21 @@ export const useDownloadStore = create<DownloadState>()(
       tasks: [],
 
       startDownload: (wallpaper) => {
+        const settings = useSettingsStore.getState().settings;
+
+        const completed = get().tasks.find(
+          (task) =>
+            task.wallpaper.id === wallpaper.id && task.status === "completed",
+        );
+        if (completed) {
+          useToastStore.getState().push({
+            title: "Already downloaded",
+            description: completed.savedPath ?? wallpaper.title,
+            image: wallpaper.thumbnailUrl,
+          });
+          return;
+        }
+
         const active = get().tasks.find(
           (task) =>
             task.wallpaper.id === wallpaper.id &&
@@ -211,30 +230,87 @@ export const useDownloadStore = create<DownloadState>()(
           return;
         }
 
-        const task: DownloadTask = {
-          id: crypto.randomUUID(),
-          wallpaper,
-          status: "queued",
-          downloadedBytes: 0,
-          totalBytes: wallpaper.fileSize,
-          speed: 0,
-          createdAt: Date.now(),
-          source: isTauriRuntime ? "native" : "simulated",
+        const enqueue = () => {
+          // The folder scan is async, so re-check in case another click or
+          // another tab queued the same wallpaper in the meantime.
+          const duplicate = get().tasks.find(
+            (task) =>
+              task.wallpaper.id === wallpaper.id &&
+              ["queued", "downloading", "paused", "completed"].includes(
+                task.status,
+              ),
+          );
+          if (duplicate) return;
+
+          const task: DownloadTask = {
+            id: crypto.randomUUID(),
+            wallpaper,
+            status: "queued",
+            downloadedBytes: 0,
+            totalBytes: wallpaper.fileSize,
+            speed: 0,
+            createdAt: Date.now(),
+            source: isTauriRuntime ? "native" : "simulated",
+          };
+
+          set({ tasks: [task, ...get().tasks] });
+          useToastStore.getState().push({
+            title: "Download queued",
+            description: wallpaper.title,
+            image: wallpaper.thumbnailUrl,
+          });
+
+          if (isTauriRuntime) {
+            pumpNative();
+            return;
+          }
+
+          ensureTicker();
         };
 
-        set({ tasks: [task, ...get().tasks] });
-        useToastStore.getState().push({
-          title: "Download queued",
-          description: wallpaper.title,
-          image: wallpaper.thumbnailUrl,
-        });
-
-        if (isTauriRuntime) {
-          pumpNative();
+        // The browser preview has no filesystem; rely on task history there.
+        if (!isTauriRuntime) {
+          enqueue();
           return;
         }
 
-        ensureTicker();
+        if (pendingChecks.has(wallpaper.id)) return;
+        pendingChecks.add(wallpaper.id);
+
+        void invoke<string | null>("find_downloaded_wallpaper", {
+          downloadDir: settings.downloadDir,
+          fileName: filenameFor(wallpaper, settings.filenameTemplate),
+          wallpaperId: wallpaperFileId(wallpaper),
+        })
+          .then((existing) => {
+            if (!existing) {
+              enqueue();
+              return;
+            }
+
+            const now = Date.now();
+            const found: DownloadTask = {
+              id: crypto.randomUUID(),
+              wallpaper,
+              status: "completed",
+              downloadedBytes: wallpaper.fileSize,
+              totalBytes: wallpaper.fileSize,
+              speed: 0,
+              createdAt: now,
+              completedAt: now,
+              savedPath: existing,
+              source: "native",
+            };
+
+            set({ tasks: [found, ...get().tasks] });
+            useToastStore.getState().push({
+              title: "Already downloaded",
+              description: "Found the existing file in your download folder.",
+              image: wallpaper.thumbnailUrl,
+            });
+          })
+          .catch(() => enqueue())
+          .finally(() => pendingChecks.delete(wallpaper.id));
       },
 
       pause: (id) => {
