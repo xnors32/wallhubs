@@ -126,13 +126,13 @@ export function WallpaperPreview() {
             exit={{ opacity: 0, scale: 0.975, y: 12 }}
             transition={{ type: "spring", stiffness: 300, damping: 30 }}
             className={cn(
-              "relative z-10 flex max-h-[94dvh] w-full max-w-[1320px] flex-col overflow-hidden rounded-[26px]",
+              "relative z-10 flex h-[94dvh] max-h-[94dvh] w-full max-w-[1900px] flex-col overflow-hidden rounded-[26px] 2xl:max-w-[2200px]",
               "border border-white/[0.1] bg-ink-900/80 shadow-[0_60px_140px_-40px_rgba(0,0,0,0.95)] backdrop-blur-3xl",
               "lg:flex-row",
             )}
           >
             {/* image stage */}
-            <div className="relative flex min-h-[30dvh] flex-none items-center justify-center overflow-hidden bg-black/35 lg:min-h-0 lg:flex-1">
+            <div className="relative flex h-[46dvh] flex-none items-center justify-center overflow-hidden bg-black/35 lg:h-full lg:min-h-0 lg:flex-1">
               <div
                 aria-hidden
                 className="pointer-events-none absolute inset-0 opacity-70 blur-3xl"
@@ -158,7 +158,7 @@ export function WallpaperPreview() {
                 src={preview.originalUrl}
                 alt={preview.title}
                 onLoad={() => setImageLoaded(true)}
-                className="relative max-h-[46dvh] w-full object-contain lg:max-h-[94dvh]"
+                className="absolute inset-0 h-full w-full object-contain"
               />
 
               <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 p-4 sm:p-5">

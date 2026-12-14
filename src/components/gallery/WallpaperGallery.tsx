@@ -22,7 +22,7 @@ const SKELETON_HEIGHTS = [320, 240, 380, 280, 220, 340, 260, 400, 300, 240, 360,
 
 function GallerySkeleton() {
   return (
-    <div className="columns-2 gap-3.5 sm:gap-4 md:columns-3 xl:columns-4 2xl:columns-5">
+    <div className="columns-2 gap-3.5 sm:gap-4 min-[744px]:columns-3 min-[1140px]:columns-4 min-[1700px]:columns-5 min-[2200px]:columns-6">
       {SKELETON_HEIGHTS.map((height, index) => (
         <div
           key={index}

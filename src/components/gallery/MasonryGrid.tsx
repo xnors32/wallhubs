@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { Wallpaper } from "@/types";
 import { cn } from "@/lib/utils";
 import { WallpaperTile } from "./WallpaperTile";
@@ -9,32 +9,44 @@ interface MasonryGridProps {
 }
 
 function columnCountFor(width: number) {
-  if (width >= 1536) return 5;
-  if (width >= 1280) return 4;
-  if (width >= 768) return 3;
+  if (width >= 2100) return 6;
+  if (width >= 1600) return 5;
+  if (width >= 1040) return 4;
+  if (width >= 680) return 3;
   return 2;
 }
 
 function useColumnCount() {
+  const containerRef = useRef<HTMLDivElement>(null);
   const [count, setCount] = useState(() =>
     typeof window === "undefined" ? 2 : columnCountFor(window.innerWidth),
   );
 
   useEffect(() => {
+    const node = containerRef.current;
+    if (!node) return;
+
     let frame = 0;
-    const onResize = () => {
+    const update = () => {
       cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => setCount(columnCountFor(window.innerWidth)));
+      frame = requestAnimationFrame(() =>
+        setCount(columnCountFor(node.clientWidth)),
+      );
     };
 
-    window.addEventListener("resize", onResize);
+    update();
+    // Track the grid's own width so columns follow the content area on large
+    // windows instead of the raw viewport size.
+    const observer = new ResizeObserver(update);
+    observer.observe(node);
+
     return () => {
       cancelAnimationFrame(frame);
-      window.removeEventListener("resize", onResize);
+      observer.disconnect();
     };
   }, []);
 
-  return count;
+  return { containerRef, count };
 }
 
 /**
@@ -44,7 +56,7 @@ function useColumnCount() {
  * aspect ratio, so the layout never jumps while images decode.
  */
 export function MasonryGrid({ wallpapers, className }: MasonryGridProps) {
-  const columnCount = useColumnCount();
+  const { containerRef, count: columnCount } = useColumnCount();
 
   const columns = useMemo(() => {
     const buckets = Array.from({ length: columnCount }, () => ({
@@ -66,7 +78,10 @@ export function MasonryGrid({ wallpapers, className }: MasonryGridProps) {
   }, [wallpapers, columnCount]);
 
   return (
-    <div className={cn("flex items-start gap-3.5 sm:gap-4", className)}>
+    <div
+      ref={containerRef}
+      className={cn("flex items-start gap-3.5 sm:gap-4", className)}
+    >
       {columns.map((column, columnIndex) => (
         <div
           key={columnIndex}

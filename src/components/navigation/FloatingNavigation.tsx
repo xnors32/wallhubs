@@ -54,7 +54,7 @@ export function FloatingNavigation() {
   return (
     <>
       <header className="fixed inset-x-0 top-0 z-40 border-b border-white/[0.07] bg-ink-950 shadow-[0_20px_50px_-32px_rgba(0,0,0,0.95)]">
-        <div className="mx-auto flex h-16 max-w-[1400px] items-center gap-1 px-4 sm:px-6">
+        <div className="mx-auto flex h-16 w-full max-w-[2200px] items-center gap-1 px-4 sm:px-6 lg:px-10 2xl:px-12">
           <Logo />
 
           <nav className="ml-2 hidden items-center gap-0.5 md:flex">
