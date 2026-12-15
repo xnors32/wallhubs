@@ -237,19 +237,36 @@ async fn search_impl(query: &SearchQuery) -> Result<SearchResponse, String> {
         _ => "relevance",
     };
 
-    // Wallhaven only has general/anime/people categories. Moods (nature,
-    // minimal, space…) become search terms on top of the general category.
+    // Wallhaven has three native categories: general (100), anime (010),
+    // people (001). Every other mood is mapped to a tag search term on top of
+    // the general category so results stay relevant.
     let (categories, mood_term) = match query.category.as_deref() {
-        Some("anime") => ("010", None),
-        Some("people") => ("001", None),
-        Some("gaming") => ("111", Some("gaming")),
-        Some("nature") => ("111", Some("nature")),
-        Some("minimal") => ("111", Some("minimal")),
-        Some("abstract") => ("111", Some("abstract")),
+        Some("anime")        => ("010", None),
+        Some("people")       => ("001", None),
+        Some("gaming")       => ("111", Some("gaming")),
+        Some("nature")       => ("111", Some("nature")),
+        Some("landscape")    => ("111", Some("landscape")),
+        Some("minimal")      => ("111", Some("minimal")),
+        Some("abstract")     => ("111", Some("abstract")),
         Some("architecture") => ("111", Some("architecture")),
-        Some("photography") => ("111", Some("photography")),
-        Some("space") => ("111", Some("space")),
-        _ => ("111", None),
+        Some("photography")  => ("111", Some("photography")),
+        Some("space")        => ("111", Some("space")),
+        Some("dark")         => ("111", Some("dark")),
+        Some("cyberpunk")    => ("111", Some("cyberpunk")),
+        Some("cars")         => ("111", Some("cars")),
+        Some("forest")       => ("111", Some("forest")),
+        Some("ocean")        => ("111", Some("ocean")),
+        Some("mountains")    => ("111", Some("mountains")),
+        Some("city")         => ("111", Some("cityscape")),
+        Some("neon")         => ("111", Some("neon")),
+        Some("flowers")      => ("111", Some("flowers")),
+        Some("animals")      => ("111", Some("animals")),
+        Some("fantasy")      => ("111", Some("fantasy")),
+        Some("scifi")        => ("111", Some("sci-fi")),
+        Some("retro")        => ("111", Some("retro")),
+        Some("aesthetic")    => ("111", Some("aesthetic")),
+        Some("lofi")         => ("111", Some("lo-fi")),
+        _                    => ("111", None),
     };
 
     let mut request = client()?.get(format!("{WALLHAVEN_API}/search")).query(&[

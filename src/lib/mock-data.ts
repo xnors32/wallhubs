@@ -180,24 +180,47 @@ export const PROVIDERS: ProviderInfo[] = [
 ];
 
 export const CATEGORIES: Array<{ id: string; label: string; seed: string }> = [
-  { id: "all", label: "All", seed: "" },
-  { id: "nature", label: "Nature", seed: "cat-nature" },
-  { id: "minimal", label: "Minimal", seed: "cat-minimal" },
-  { id: "abstract", label: "Abstract", seed: "cat-abstract" },
-  { id: "architecture", label: "Architecture", seed: "cat-architecture" },
-  { id: "gaming", label: "Gaming", seed: "cat-gaming" },
-  { id: "anime", label: "Anime", seed: "cat-anime" },
-  { id: "photography", label: "Photography", seed: "cat-photography" },
-  { id: "space", label: "Space", seed: "cat-space" },
+  { id: "all",          label: "All",           seed: "" },
+  // ── Wallhaven native categories ──────────────────────────────────────────
+  { id: "anime",        label: "Anime",          seed: "cat-anime" },
+  { id: "people",       label: "People",         seed: "cat-people" },
+  // ── Mood / tag searches sent as q= to Wallhaven general category ─────────
+  { id: "nature",       label: "Nature",         seed: "cat-nature" },
+  { id: "landscape",    label: "Landscape",      seed: "cat-landscape" },
+  { id: "space",        label: "Space",          seed: "cat-space" },
+  { id: "abstract",     label: "Abstract",       seed: "cat-abstract" },
+  { id: "minimal",      label: "Minimal",        seed: "cat-minimal" },
+  { id: "dark",         label: "Dark",           seed: "cat-dark" },
+  { id: "cyberpunk",    label: "Cyberpunk",      seed: "cat-cyberpunk" },
+  { id: "gaming",       label: "Gaming",         seed: "cat-gaming" },
+  { id: "cars",         label: "Cars",           seed: "cat-cars" },
+  { id: "architecture", label: "Architecture",   seed: "cat-architecture" },
+  { id: "photography",  label: "Photography",    seed: "cat-photography" },
+  { id: "forest",       label: "Forest",         seed: "cat-forest" },
+  { id: "ocean",        label: "Ocean",          seed: "cat-ocean" },
+  { id: "mountains",    label: "Mountains",      seed: "cat-mountains" },
+  { id: "city",         label: "City",           seed: "cat-city" },
+  { id: "neon",         label: "Neon",           seed: "cat-neon" },
+  { id: "flowers",      label: "Flowers",        seed: "cat-flowers" },
+  { id: "animals",      label: "Animals",        seed: "cat-animals" },
+  { id: "fantasy",      label: "Fantasy",        seed: "cat-fantasy" },
+  { id: "scifi",        label: "Sci-Fi",         seed: "cat-scifi" },
+  { id: "retro",        label: "Retro",          seed: "cat-retro" },
+  { id: "aesthetic",    label: "Aesthetic",      seed: "cat-aesthetic" },
+  { id: "lofi",         label: "Lo-Fi",          seed: "cat-lofi" },
 ];
 
 export const TRENDING_SEARCHES = [
   "ultrawide",
   "minimal dark",
-  "cyberpunk",
+  "cyberpunk city",
   "mountain fog",
   "anime landscape",
-  "neon city",
+  "neon lights",
+  "lo-fi",
+  "aesthetic",
+  "cars 4k",
+  "deep space",
 ];
 
 function hash(value: string) {

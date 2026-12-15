@@ -1,4 +1,4 @@
-import { ArrowRight, Loader2, Sparkles } from "lucide-react";
+import { ArrowRight, Loader2, Sparkles, X } from "lucide-react";
 import { Link } from "react-router-dom";
 import { CATEGORIES } from "@/lib/mock-data";
 import { cn } from "@/lib/utils";
@@ -15,6 +15,8 @@ export function Discover() {
   const aspect = useAppStore((state) => state.aspect);
   const minWidth = useAppStore((state) => state.minWidth);
   const sort = useAppStore((state) => state.sort);
+  const clearSearch = useAppStore((state) => state.clearSearch);
+  const resetFilters = useAppStore((state) => state.resetFilters);
 
   const { data, isFetching, isPlaceholderData } = useWallpaperSearch();
   const total = data?.pages[0]?.total ?? 0;
@@ -98,6 +100,31 @@ export function Discover() {
                 );
               })}
             </div>
+
+            {/* active query pill — tap × to clear and return to random feed */}
+            {query && (
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                <div className="flex items-center gap-1.5 rounded-full border border-accent/25 bg-accent/[0.08] pl-3 pr-1.5 py-1">
+                  <span className="text-[12px] text-mist-200">
+                    <span className="text-mist-500">Search: </span>
+                    <span className="font-medium text-mist-100">"{query}"</span>
+                  </span>
+                  <button
+                    onClick={() => {
+                      clearSearch();
+                      resetFilters();
+                    }}
+                    className="grid h-5 w-5 place-items-center rounded-full text-mist-400 transition-colors hover:bg-white/[0.1] hover:text-mist-100"
+                    aria-label="Clear search"
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
+                </div>
+                <span className="text-[11px] text-mist-600">
+                  Tap × to return to random feed
+                </span>
+              </div>
+            )}
           </div>
         </section>
 

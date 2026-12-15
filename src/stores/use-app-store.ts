@@ -25,6 +25,7 @@ interface AppState {
 
   setSearchInput: (value: string) => void;
   commitSearch: (value: string) => void;
+  clearSearch: () => void;
   openSearch: () => void;
   closeSearch: () => void;
   openFilters: () => void;
@@ -58,6 +59,7 @@ export const useAppStore = create<AppState>()(
 
       setSearchInput: (searchInput) => set({ searchInput }),
       commitSearch: (value) => set({ searchInput: value, query: value.trim() }),
+      clearSearch: () => set({ searchInput: "", query: "" }),
       // Searching is a full-context switch; drop the preview so Esc always has a
       // single, predictable target.
       openSearch: () => set({ searchOpen: true, preview: null }),
@@ -96,7 +98,8 @@ export const useAppStore = create<AppState>()(
       name: "wallflow-filters",
       version: 1,
       // Only the actual filter values survive a restart. Transient UI state
-      // (preview, selection, open dialogs, search text) stays session-bound.
+      // (preview, selection, open dialogs, search text, active query) stays
+      // session-bound so the app always opens to a fresh random feed.
       partialize: (state) => ({
         category: state.category,
         sort: state.sort,

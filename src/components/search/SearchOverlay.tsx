@@ -33,6 +33,7 @@ export function SearchOverlay() {
   const closeSearch = useAppStore((state) => state.closeSearch);
   const searchInput = useAppStore((state) => state.searchInput);
   const commitSearch = useAppStore((state) => state.commitSearch);
+  const clearSearch = useAppStore((state) => state.clearSearch);
   const setCategory = useAppStore((state) => state.setCategory);
   const openPreview = useAppStore((state) => state.openPreview);
   const [value, setValue] = useState("");
@@ -170,7 +171,11 @@ export function SearchOverlay() {
               {value.length > 0 && (
                 <button
                   type="button"
-                  onClick={() => setValue("")}
+                  onClick={() => {
+                    setValue("");
+                    clearSearch();
+                    inputRef.current?.focus();
+                  }}
                   className="grid h-7 w-7 shrink-0 place-items-center rounded-lg text-mist-500 transition-colors hover:bg-white/[0.07] hover:text-mist-200"
                   aria-label="Clear search"
                 >
