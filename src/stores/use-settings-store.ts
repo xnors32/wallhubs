@@ -3,6 +3,8 @@ import { persist } from "zustand/middleware";
 import { defaultDownloadDir } from "@/lib/mock-data";
 import type { AppSettings, Purity } from "@/types";
 
+let resolvedDefaultDownloadDir = defaultDownloadDir();
+
 const defaults: AppSettings = {
   theme: "midnight",
   downloadDir: defaultDownloadDir(),
@@ -43,6 +45,7 @@ interface SettingsState {
   settings: AppSettings;
   updateSettings: (patch: Partial<AppSettings>) => void;
   resetSettings: () => void;
+  adoptPlatformDefaultDownloadDir: (resolved: string) => void;
 }
 
 export const useSettingsStore = create<SettingsState>()(
@@ -51,7 +54,21 @@ export const useSettingsStore = create<SettingsState>()(
       settings: defaults,
       updateSettings: (patch) =>
         set({ settings: { ...get().settings, ...patch } }),
-      resetSettings: () => set({ settings: defaults }),
+      resetSettings: () =>
+        set({
+          settings: { ...defaults, downloadDir: resolvedDefaultDownloadDir },
+        }),
+      adoptPlatformDefaultDownloadDir: (resolved) => {
+        // Only replace the placeholder default; keep any folder the user chose.
+        const current = get().settings.downloadDir;
+        const isPlaceholder =
+          current === defaultDownloadDir() ||
+          current === resolvedDefaultDownloadDir;
+        resolvedDefaultDownloadDir = resolved;
+        if (isPlaceholder) {
+          set({ settings: { ...get().settings, downloadDir: resolved } });
+        }
+      },
     }),
     {
       name: "wallflow-settings",

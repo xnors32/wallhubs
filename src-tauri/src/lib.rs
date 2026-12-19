@@ -5,7 +5,7 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU8, Ordering};
 use std::sync::{Arc, Mutex};
-use tauri::{AppHandle, Emitter};
+use tauri::{AppHandle, Emitter, Manager};
 use tokio::io::AsyncWriteExt;
 
 const WALLHAVEN_API: &str = "https://wallhaven.cc/api/v1";
@@ -881,6 +881,37 @@ async fn check_update() -> Result<UpdateInfo, String> {
     })
 }
 
+// ── Platform integration ─────────────────────────────────────────────────────
+
+/// Default download folder for the current platform. Windows keeps the
+/// original public Pictures path; Linux and macOS resolve the user's Pictures
+/// directory through the XDG/OS directory APIs.
+#[tauri::command]
+fn default_download_dir(app: AppHandle) -> Result<String, String> {
+    if cfg!(target_os = "windows") {
+        return Ok("C:\\Users\\Public\\Pictures\\Wallflow".to_string());
+    }
+
+    let resolver = app.path();
+    let base = resolver
+        .picture_dir()
+        .or_else(|_| resolver.home_dir().map(|home| home.join("Pictures")))
+        .map_err(|error| format!("Could not resolve pictures directory: {error}"))?;
+
+    Ok(base.join("Wallflow").to_string_lossy().to_string())
+}
+
+/// The Tauri updater can replace AppImage builds in place on Linux. Users who
+/// installed a .deb or .rpm package update through the release page instead.
+#[tauri::command]
+fn supports_self_update() -> bool {
+    if cfg!(target_os = "linux") {
+        std::env::var_os("APPIMAGE").is_some()
+    } else {
+        true
+    }
+}
+
 // ── Open download directory ──────────────────────────────────────────────────
 
 #[tauri::command]
@@ -935,6 +966,8 @@ pub fn run() {
             resume_download,
             cancel_download,
             open_download_directory,
+            default_download_dir,
+            supports_self_update,
             check_update
         ])
         .run(tauri::generate_context!())

@@ -293,6 +293,14 @@ export function mockSearch(query: SearchQuery): SearchResponse {
   };
 }
 
+export function isWindowsPlatform() {
+  if (typeof navigator === "undefined") return false;
+  return /Win/i.test(navigator.platform || navigator.userAgent);
+}
+
 export function defaultDownloadDir() {
-  return "C:\\Users\\Public\\Pictures\\Wallflow";
+  if (isWindowsPlatform()) {
+    return "C:\\Users\\Public\\Pictures\\Wallflow";
+  }
+  return "~/Pictures/Wallflow";
 }

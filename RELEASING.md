@@ -1,7 +1,7 @@
 # Release Guide
 
 Setiap push ke `master` otomatis menaikkan versi, membuat tag, membangun installer
-Windows, dan mempublikasikan GitHub Release — semuanya dalam satu workflow run.
+Windows dan Linux, dan mempublikasikan GitHub Release — semuanya dalam satu workflow run.
 Tidak ada langkah manual selain `git push`.
 
 ---
@@ -31,9 +31,11 @@ git push origin master
 │  2. Generate changelog dari commit               │
 │     sejak tag sebelumnya                         │
 │  3. Install Node + pnpm + Rust                   │
-│  4. tauri-action: build .msi/.exe, sign update,  │
-│     buat latest.json                             │
-│  5. Publish Release + installer + .sig + json    │
+│  4. Matrix build:                                │
+│     · Windows: .msi/.exe                         │
+│     · Linux:   .deb/.rpm/.AppImage               │
+│  5. tauri-action: sign update, merge latest.json │
+│  6. Publish Release + installer + .sig + json    │
 └──────────────────────────────────────────────────┘
 ```
 
@@ -116,9 +118,10 @@ Installer tersedia di:
 https://github.com/xnors32/wallhubs/releases/latest
 ```
 
-Pastikan release berisi aset `Wallflow_{versi}_x64-setup.exe` dan
-`Wallflow_{versi}_x64_en-US.msi`. Kalau aset kosong, jalankan ulang lewat
-langkah di atas.
+Pastikan release berisi aset Windows (`Wallflow_{versi}_x64-setup.exe`,
+`Wallflow_{versi}_x64_en-US.msi`) dan Linux (`Wallflow_{versi}_amd64.deb`,
+`Wallflow-{versi}-1.x86_64.rpm`, `Wallflow_{versi}_amd64.AppImage`). Kalau aset
+kosong, jalankan ulang lewat langkah di atas.
 
 ---
 
@@ -170,7 +173,15 @@ pnpm tauri build
 - `Wallflow_{versi}_x64-setup.exe.sig` — signature NSIS
 - `Wallflow_{versi}_x64_en-US.msi` — installer MSI (entri `windows-x86_64-msi`)
 - `Wallflow_{versi}_x64_en-US.msi.sig` — signature MSI
-- `latest.json` — manifest updater
+- `Wallflow_{versi}_amd64.AppImage` — AppImage Linux (entri `linux-x86_64`)
+- `Wallflow_{versi}_amd64.AppImage.sig` — signature AppImage
+- `Wallflow_{versi}_amd64.deb` — paket Debian/Ubuntu
+- `Wallflow-{versi}-1.x86_64.rpm` — paket Fedora/RHEL
+- `latest.json` — manifest updater (gabungan entri Windows dan Linux)
+
+Job Windows dan Linux berjalan paralel lewat matrix. `tauri-action` v1
+menggabungkan entri `platforms` di `latest.json` antar-job, jadi jangan hapus
+`uploadUpdaterJson: true` tanpa mengganti mekanisme manifest-nya.
 
 Kalau `latest.json` atau file `.sig` tidak ada, tombol update akan gagal dengan
 error signature/manifest. Cek aset release sebelum mengumumkan versi baru.

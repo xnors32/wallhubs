@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { invoke } from "@tauri-apps/api/core";
 import { open } from "@tauri-apps/plugin-dialog";
 import { check, type Update } from "@tauri-apps/plugin-updater";
 import { relaunch } from "@tauri-apps/plugin-process";
@@ -176,6 +177,19 @@ export function Settings() {
       push({
         title: "Update hanya di aplikasi desktop",
         description: "Buka Wallflow versi terpasang untuk memakai pembaruan otomatis.",
+      });
+      return;
+    }
+
+    const supported = await invoke<boolean>("supports_self_update").catch(
+      () => true,
+    );
+    if (!supported) {
+      setUpdateState({ status: "idle" });
+      push({
+        title: "Update otomatis hanya untuk AppImage",
+        description:
+          "Paket .deb/.rpm diperbarui lewat halaman rilis GitHub. Gunakan AppImage untuk update di dalam aplikasi.",
       });
       return;
     }

@@ -8,6 +8,16 @@ React 19 + TypeScript + Vite 6 + Tailwind CSS v4.
 - Node.js 20+ and pnpm 12+ (dependency build approvals live in `pnpm-workspace.yaml`)
 - Rust 1.77+ with the MSVC toolchain on Windows
 - WebView2 runtime (preinstalled on Windows 10/11)
+- On Linux: WebKitGTK 4.1 and Tauri system dependencies (Ubuntu/Debian example):
+
+```bash
+sudo apt update
+sudo apt install -y libwebkit2gtk-4.1-dev build-essential curl wget file \
+  libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev patchelf
+```
+
+  Fedora: `sudo dnf install webkit2gtk4.1-devel openssl-devel curl wget file libappindicator-gtk3-devel librsvg2-devel patchelf`
+  Arch: `sudo pacman -S webkit2gtk-4.1 base-devel curl wget file openssl libappindicator-gtk3 librsvg patchelf`
 
 ## Commands
 
@@ -16,7 +26,8 @@ pnpm install            # install frontend dependencies
 pnpm dev                # browser preview at http://localhost:1420
 pnpm tauri dev          # native desktop window (live Wallhaven data)
 pnpm build              # typecheck + production web build
-pnpm tauri build        # packaged desktop installer
+pnpm tauri build        # packaged desktop installer (Windows: MSI + NSIS)
+pnpm tauri build --bundles deb,rpm,appimage   # Linux packages
 ```
 
 The browser preview uses the bundled demo catalogue and simulated transfers so

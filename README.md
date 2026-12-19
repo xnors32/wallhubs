@@ -10,7 +10,7 @@
 
 ## 1. Project Overview
 
-**Wallflow** is a Wallhaven-focused wallpaper discovery and downloader application designed for Windows 10/11.
+**Wallflow** is a Wallhaven-focused wallpaper discovery and downloader application designed for Windows 10/11 and Linux.
 
 The application brings the Wallhaven archive into one unified desktop experience. Users can search, browse, preview, organize, and download wallpapers without manually opening the website or downloading images one by one.
 
@@ -32,7 +32,7 @@ Unlike traditional desktop applications, Wallflow uses an immersive, gallery-fir
 |---|---|
 | Windows 10 | Primary |
 | Windows 11 | Primary |
-| Linux | Future |
+| Linux (x86_64) | Supported |
 | macOS | Future |
 
 ### Project Principles
@@ -1292,6 +1292,7 @@ Wallhaven is the only provider in the current release. This phase stays optional
 - [ ] Security review.
 - [ ] Integration tests.
 - [x] Windows packaging.
+- [x] Linux packaging (AppImage, DEB, RPM).
 - [x] Installer generation.
 - [ ] Portable build evaluation.
 - [x] Release documentation and CI release workflow.
@@ -1314,6 +1315,53 @@ Supported packaging formats:
 
 Releases are built and published automatically on every push to `master` — see
 [RELEASING.md](RELEASING.md) for the full flow and how to rebuild a release.
+
+### Linux Distribution
+
+Every release includes Linux x86_64 packages built on Ubuntu 22.04 for broad
+glibc compatibility:
+
+| Format | Purpose |
+|---|---|
+| AppImage | Universal portable package, works across Linux distributions |
+| DEB | Debian, Ubuntu, Linux Mint, Pop!_OS |
+| RPM | Fedora, RHEL, openSUSE |
+
+**Universal install (any distro, no root):**
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/xnors32/wallhubs/master/scripts/install-linux.sh | bash
+```
+
+The script downloads the latest AppImage to `~/.local/bin/wallflow.AppImage`,
+adds a desktop launcher and icon, and supports `--uninstall`.
+
+**Manual install:**
+
+```bash
+# AppImage (portable)
+chmod +x Wallflow_*.AppImage
+./Wallflow_*.AppImage
+
+# Debian / Ubuntu
+sudo apt install ./Wallflow_*_amd64.deb
+
+# Fedora / RHEL
+sudo dnf install ./Wallflow-*.x86_64.rpm
+```
+
+Wallflow needs **WebKitGTK 4.1** at runtime. Install it if your distro does not
+ship it by default:
+
+```bash
+sudo apt install libwebkit2gtk-4.1-0      # Debian 12+ / Ubuntu 22.04+
+sudo dnf install webkit2gtk4.1            # Fedora
+sudo pacman -S webkit2gtk-4.1             # Arch
+```
+
+On Ubuntu 24.04+ the AppImage may also need FUSE 2 (`sudo apt install libfuse2t64`
+or `libfuse2`). In-app automatic updates work on the AppImage edition; DEB and
+RPM packages are updated by downloading the next release.
 
 ### Installation Behavior
 
